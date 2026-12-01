@@ -360,6 +360,8 @@ def _input_ia(p=""):
     _llamadas[0] += 1
     if _llamadas[0] > 600:
         raise KeyboardInterrupt("demasiados input() en ia")
+    if p.strip() == ">" and _buf:
+        p = _buf[-1]                   # la pregunta salio en su renglon
     if p[:8] == "enter=si":
         # ("Igual a tu examen? enter=si..." son confirmaciones: enter)
         # como el examen real: 2a actualizacion si; J3 no; estimar no
@@ -408,44 +410,44 @@ caso("fisica vertical", E.vertical,
      ["7", "1", "1.2", "2", "0.4", "3", "-1.5", "4", "1.5", "0"],
      ["h max = 2.497 m", "t subida = 0.714 s", "t vuelo = 1.427 s",
       "ojo: si redondeas tsub a 0.71 antes: 1.42 s",
-      "regresa con 7 m/s hacia abajo",
-      "y = 1.337 m", "v = -4.772 m/s", "va BAJANDO",
-      "subiendo: v = +2.801 m/s  (t = 0.428 s)",
+      "speed = 7 m/s", "(velocity = -7 m/s, downward)",
+      "y = 1.337 m", "v = -4.772 m/s", "going DOWN",
+      "going up:   v = +2.801 m/s  (t = 0.428 s)",
       "v^2 (velocity squared)\n    = v0^2-2gy\n    = 7^2-19.62(-1.5)\n    = 78.43 m2/s2",
-      "bajando:  v = -8.856 m/s  (t = 1.616 s)",
-      "t total = 1.616 s", "v al llegar = -8.856 m/s"])
+      "going down: v = -8.856 m/s  (t = 1.616 s)",
+      "t total = 1.616 s", "vf = -8.856 m/s"])
 caso("fisica vertical cima", E.vertical, ["7", "3", "2.497451580020387", "0"],
-     ["es la cima: v = 0"])
+     ["it is the top: v = 0"])
 caso("fisica vertical no llega", E.vertical, ["7", "3", "3", "0"],
-     ["NO llega a esa altura"])
+     ["it never gets that high"])
 caso("fisica vertical v0 malo", E.vertical, ["-3"], ["v0 debe ser > 0"])
 caso("fisica cima mostrada", E.vertical, ["10", "3", "5.097", "0"],
-     ["h max = 5.097 m", "es la cima: v = 0 en t = 1.019 s"])
+     ["h max = 5.097 m", "it is the top: v = 0 at t = 1.019 s"])
 caso("fisica cima exacta", E.vertical, ["29.43", "3", "44.145", "0"],
-     ["es la cima: v = 0 en t = 3.0 s"])
+     ["it is the top: v = 0 at t = 3.0 s"])
 caso("fisica t en la cima", E.vertical, ["7", "1", "0.714", "0"],
-     ["esta en la CIMA"])
+     ["at the TOP"])
 caso("fisica t negativo", E.vertical, ["7", "1", "-1", "1.2", "0"],
      ["t debe ser >= 0", "y = 1.337 m"])
 caso("fisica dato completo", E.vertical, ["7", "1", "0.7135", "0"],
      ["(t = t subida exacto = 0.71355759)", "v (velocity)\n    = v0-gt\n    = 7-9.81(0.71355759)\n    = 0.0 m/s",
-      "esta en la CIMA"])
+      "at the TOP"])
 caso("fisica d > hmax", E.vertical, ["7", "2", "3", "0"],
-     ["ojo: d > hmax", "bajando:  v = -7.672 m/s"])
+     ["ojo: d > hmax", "going down: v = -7.672 m/s"])
 caso("fisica d = 0", E.vertical, ["7", "2", "0", "0"],
-     ["d = 0: es la cima"])
+     ["d = 0: it is the top"])
 caso("fisica opcion mala", E.vertical, ["7", "5", "1 ", "1.2", "0"],
      ["opcion no valida", "y = 1.337 m"])
 caso("fisica ojo sin colas", E.vertical, ["2.3", "0"],
      ["ojo: si redondeas tsub a 0.23 antes: 0.46 s"])
 caso("fisica piso suma", E.vertical, ["1", "4", "10", "0"],
-     ["t total = 1.533 s", "= 0.204 s de vuelo + 1.329 s de mas"])
+     ["t total = 1.533 s", "= 0.204 s (up and back) + 1.329 s (extra)"])
 caso("fisica piso h=0", E.vertical, ["7", "4", "0", "0"],
      ["la otra raiz es t=0"])
 caso("fisica t vuelo mostrado", E.vertical, ["10", "1", "2.039", "0"],
-     ["de vuelta al nivel de salida", "v = -10 m/s"])
+     ["back at the release level", "v = -10 m/s"])
 caso("fisica d = hmax", E.vertical, ["0.5", "2", "0.013", "0"],
-     ["subiendo: v = +0.5 m/s  (t = 0.0 s)"])
+     ["going up:   v = +0.5 m/s  (t = 0.0 s)"])
 caso("fisica paso opcion 2 cuadra", E.vertical, ["10", "2", "2", "0"],
      ["t (time)\n    = tsub -+ v/g\n    = 1.019368 -+ 6.2641839/9.81"])
 caso("fisica nval sin mantisa", lambda: _buf.append(
@@ -461,11 +463,11 @@ caso("fisica resultado = procedimiento", E.derrape, ["1", "0.25", "25"],
 caso("fisica nan", lambda: _buf.append(_prueba_nval("nan") + " " + _prueba_nval("inf")),
      [], ["mal mal"])
 caso("fisica t vuelo exacto", E.vertical, ["100", "1", "20.387", "0"],
-     ["(t = t vuelo exacto = 20.38736)", "de vuelta al nivel de salida"])
+     ["(t = t vuelo exacto = 20.38736)", "back at the release level"])
 caso("fisica derrape mu=0", E.fisica, ["6", "2", "20", "0", "", "0"],
      ["Error con esos datos", "Saliste de FISICA"])
-caso("fisica graficas 0 puntos", E.fisica, ["3", "2", "0", "", "0"],
-     ["Error con esos datos", "Saliste de FISICA"])
+caso("fisica graficas 0 puntos", E.fisica, ["3", "2", "", "", "0"],
+     ["necesito 2 puntos o mas", "Saliste de FISICA"])
 caso("fisica nval **", lambda: _buf.append(
          str(E.nval("3*10**-1")) + " " + str(E.nval("10**3"))
          + " " + str(E.nval("-10^2")) + " " + str(E.nval("2x10^3"))),
@@ -507,7 +509,7 @@ for _op, _ent, _esp in _AP4:
 caso("fisica mrua vf baja", E.mrua, ["0", "", "", "10", "", "-9.81", "", "-5"],
      ["(vf<0: da el menor t >= 0)", "vf = -14.075 m/s", "t  = 2.454 s"])
 caso("fisica mrua t negativo", E.mrua, ["0", "", "", "10", "5", "2", "", ""],
-     ["OJO: t negativo = datos imposibles", "t  = -2.5 s"])
+     ["OJO: frena", "uso a = -2.0 m/s2", "t  = 2.5 s", "x  = 18.75 m"])
 caso("fisica elevador a negativa", E.horizontal, ["2", "70", "-2", "2"],
      ["N (normal force) = m(g - a) = 70.0(9.81-(-2.0))"])
 caso("fisica tiempo sin colas", E.conversiones, ["5", "0.1", "1"], ["= 360 s"])
@@ -521,7 +523,7 @@ caso("fisica divisor negativo", E.mrua, ["0", "", "", "10", "0", "-2", "", ""],
 # ---------- FISICA v7.2: raiz de MRUA, friccion, a = 0 ----------
 
 caso("fisica mrua 1a vez en x", E.mrua, ["0", "", "", "-10", "", "2", "", "-16"],
-     ["(vf<0: da el menor t >= 0)", "(pasa otra vez por x en t=8.0)",
+     ["(vf<0: da el menor t >= 0)", "(stops: v = 0 at t = 5.0 s, x = -25.0 m)",
       "vf = -6.0 m/s", "t  = 2.0 s"])
 caso("fisica mrua espejo", E.mrua, ["0", "", "", "10", "", "-2", "", "16"],
      ["vf = 6.0 m/s", "t  = 2.0 s"])
@@ -588,7 +590,7 @@ caso("fisica friccion para en -x", E.mrua, ["0.2", "", "", "", "0", "", "", "-6.
 # ---------- FISICA v7.3: tiro horizontal (Horizontal_Projectiles.pdf) ----------
 
 caso("fisica horizontal 1", E.proy_horizontal, ["7.6", "30", "", "1", "1.2", "0"],
-     ["t  = 2.473 s", "R  = 18.796 m", "vx = 7.6 m/s al llegar",
+     ["t  = 2.473 s", "R  = 18.796 m", "vx = 7.6 m/s (constant)",
       "downward: vy = -24.261 m/s", "vf = 25.424 m/s", "x = 9.12 m",
       "y = -7.063 m", "height above the ground = 22.937 m", "|v| = 14.012 m/s"])
 caso("fisica horizontal 2", E.proy_horizontal, ["1.5", "2", "", "3", "1/2", "0"],
@@ -626,7 +628,7 @@ caso("vertical 8 velocidad", E.vertical, ["19.1", "1", "0.6", "0"], ["v = 13.214
 caso("deck worker", E.vertical,
      ["11.2", "1", "2", "2", "1", "4", "5", "0"],
      ["h max = 6.393 m", "t subida = 1.142 s", "t vuelo = 2.283 s",
-      "regresa con 11.2 m/s", "y = 2.78 m", "subiendo: v = +4.429 m/s",
+      "speed = 11.2 m/s", "y = 2.78 m", "going up:   v = +4.429 m/s",
       "t total = 2.666 s"])
 caso("deck horizontal 25 m", E.proy_horizontal, ["8.25", "25", "", "1", "1.5", "0"],
      ["t  = 2.258 s", "R  = 18.625 m", "vx = 8.25 m/s", "vy = -22.147 m/s",
@@ -643,10 +645,10 @@ caso("proyectil desde altura", E.proyectil, ["1", "20", "30", "10", "0"],
 
 caso("newton carrito empujado", E.horizontal, ["1", "1", "1", "25", "2", "20", "80", "0.15"],
      ["FREE-BODY DIAGRAM", "N = 272.612 N", "f = 40.892 N", "a = 1.371 m/s2"])
-caso("newton foco 2 cuerdas", E.equilibrio, ["1", "1", "5", "28", "1", "37", "1"],
+caso("newton foco 2 cuerdas", E.equilibrio, ["1", "1", "1", "5", "28", "1", "37", "1"],
      ["Tension in rope A:", "TA = 4.406 N", "TB = 4.871 N",
       "(1) -0.88295 TA + 0.79864 TB = 0", "TA = 0.90451 TB", "1.0265 TB = 5"])
-caso("newton foco desde la vertical", E.equilibrio, ["1", "1", "5", "62", "2", "53", "2"],
+caso("newton foco desde la vertical", E.equilibrio, ["1", "1", "1", "5", "62", "2", "53", "2"],
      ["TA = 4.406 N", "TB = 4.871 N"])
 caso("newton esfera", E.equilibrio, ["2", "1", "1", "50", "1", "60"],
      ["T = 100.0 N", "F = 86.603 N"])
@@ -686,14 +688,14 @@ _NW = [
     ("piso practica F", E.piso_caja, ["3", "1", "500", "1", "30", "0.4", "0"], ["F = 1840.481 N"]),
     ("piso maleta angulo", E.piso_caja, ["4", "1", "20", "1", "35", "20", "0"], ["ang = 55.15 degrees", "N = 167.477 N"]),
     ("tension ej1 masa", E.eq_cuerda_horizontal, ["1", "2", "10", "2", "40"], ["T = 152.617 N", "F = 116.911 N"]),
-    ("tension ej2 foco", E.eq_dos_cuerdas, ["1", "10", "30", "1", "45", "1"], ["TA = 7.321 N", "TB = 8.966 N"]),
+    ("tension ej2 foco", E.eq_dos_cuerdas, ["1", "1", "10", "30", "1", "45", "1"], ["TA = 7.321 N", "TB = 8.966 N"]),
     ("tension letrero", E.eq_cuerda_horizontal, ["2", "82", "2", "50"], ["T = 127.569 N", "m = 9.962 kg"]),
-    ("tension 490 N", E.eq_dos_cuerdas, ["1", "490", "40", "1", "50", "1"], ["TA = 314.966 N", "TB = 375.362 N"]),
-    ("tension nina", E.eq_dos_cuerdas, ["1", "200", "30", "1", "60", "1"], ["TA = 100.0 N", "TB = 173.205 N"]),
-    ("tension semaforo", E.eq_dos_cuerdas, ["2", "35", "60", "1", "60", "2"], ["TA = 297.35 N", "TB = 171.675 N"]),
-    ("rampa ej1 carro", E.inclinado, ["20", "1", "1500", "1", "1", "0.10", "", "80", ""],
+    ("tension 490 N", E.eq_dos_cuerdas, ["1", "1", "490", "40", "1", "50", "1"], ["TA = 314.966 N", "TB = 375.362 N"]),
+    ("tension nina", E.eq_dos_cuerdas, ["1", "1", "200", "30", "1", "60", "1"], ["TA = 100.0 N", "TB = 173.205 N"]),
+    ("tension semaforo", E.eq_dos_cuerdas, ["1", "2", "35", "60", "1", "60", "2"], ["TA = 297.35 N", "TB = 171.675 N"]),
+    ("rampa ej1 carro", E.inclinado, ["20", "1", "1500", "1", "1", "0.10", "", "80", "", ""],
      ["N = 13827.577 N", "a = 2.433 m/s2", "vf = 19.732 m/s", "t = 8.109 s", "d = 198.441 m"]),
-    ("rampa tarea carro", E.inclinado, ["25", "1", "1200", "1", "1", "0.15", "", "50", ""],
+    ("rampa tarea carro", E.inclinado, ["25", "1", "1200", "1", "1", "0.15", "", "50", "", ""],
      ["a = 2.812 m/s2", "vf = 16.77 m/s", "t = 5.963 s", "d = 95.557 m"]),
     ("rampa f dada", E.inclinado, ["30", "1", "3", "1", "2", "1", "", "", ""], ["a = 4.572 m/s2"]),
     ("rampa 70 grados", E.inclinado, ["70", "1", "15", "1", "1", "0.12", "25", "", "3"],
@@ -823,6 +825,40 @@ caso("sat rescata el numero pegado a la pregunta",
      ["AC): 90"], ["dato=90"])
 caso("sat q es letra al despejar", S._s_despeja, ["p = 2q + 3", "q", "7"],
      ["letras: p, q", "q = 2"])
+
+# ---------- FISICA: energia (6.Energy.pdf + Last_practice P8-P10) ----------
+_EN = [
+    ("pista con f LP9", lambda: E.en_puntos(True), ["15", "5", "5", "30", "2", "5", "3.2", "1", "", ""],
+     ["Potential energy at A:", "UA = 735.75 J", "vB = 6.349 m/s", "EmC = 743.25 J", "falta vC o hC",
+      "OJO: no queda abajo de hA", "hC = 5.051 m (solo si vC = 0)"]),
+    ("pista sin f LP8", lambda: E.en_puntos(False), ["5", "5", "", "2", "3.2", "", ""],
+     ["vB = 5.943 m/s", "EmC = 245.25 J"]),
+    ("pista Practice 1", lambda: E.en_puntos(True), ["10", "5", "8", "25", "2", "4", "3.2", "2", "", "9.64"],
+     ["vB = 8.906 m/s", "hC = 1.996 m"]),
+    ("pista f incognita P8", lambda: E.en_puntos(True), ["2000", "0", "20", "", "1", "", "0", "5"],
+     ["Wf = -375000.0 J = -3.75x10^5", "falta d: f = |Wf|/d"]),
+    ("frenado 900 kg", E.en_frenado, ["900", "20", "30", "", "", ""], ["f = 6000.0 N", "mu = 0.6796"]),
+    ("frenado vf Practice 2", E.en_frenado, ["0.75", "2", "1", "", "0.17"], ["vf = 0.815 m/s"]),
+    ("frenado d sin m", E.en_frenado, ["", "8", "", "", "0.15", ""], ["Stopping distance:", "d = 21.747 m"]),
+    ("rampa piso LP10", E.en_rampa_piso, ["2", "5", "45", "0.2", "", ""], ["v = 8.859 m/s", "d = 20.0 m"]),
+    ("rampa piso esquiador sin m", E.en_rampa_piso, ["", "", "200", "10.5", "0.075", "", ""],
+     ["v = 20.633 m/s", "d = 289.31 m"]),
+    ("punto K a v", E.en_punto, ["8500", "", "5.1x10^5", "57.6"],
+     ["v = 10.954 m/s = 39.436 km/h", "U = 4802976.0 J = 4.803x10^6"]),
+    ("punto U a h", E.en_punto, ["250", "14.4/3.6", "", "4.9x10^5"], ["h = 199.796 m", "Em = 492000.0 J"]),
+    ("cuesta L sin (Practice 3)", lambda: E.en_puntos(True), ["90", "500sin(5)", "", "60", "1", "500", "0"],
+     ["vB = 13.723 m/s", "Wf = -30000.0 J"]),
+    ("energia perdida", E.en_perdida, ["2000", "0", "5", "20", "", ""], ["Wf = -375000.0 J"]),
+]
+for _n, _f, _e, _x in _EN:
+    caso("energia " + _n, _f, _e, _x)
+
+# ---------- FISICA: trabajo (5.Work.pdf + Last_practice P6-P7) ----------
+caso("trabajo LP6 caja en piso", E.trabajo, ["5", "1", "10", "1", "25", "30", "1", "0.15", "3", ""],
+     ["WFext = 64.952", "WFf = -38.52", "Wnet = 26.432"])
+caso("trabajo LP7 baul en rampa", E.trabajo,
+     ["6", "20", "1", "45", "1", "1", "650", "1", "30", "1", "1", "0.75", "2", "12", ""],
+     ["WFext = 19750.293", "WFf = -2363.737"])
 
 # ---------- resultado ----------
 
