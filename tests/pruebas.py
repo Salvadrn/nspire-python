@@ -494,7 +494,7 @@ caso("fisica nan", lambda: _buf.append(_prueba_nval("nan") + " " + _prueba_nval(
 caso("fisica t vuelo exacto", E.vertical, ["100", "1", "20.387", "0"],
      ["(t = t vuelo exacto = 20.38736)", "back at the release level"])
 caso("fisica derrape mu=0", E.fisica, ["6", "2", "20", "0", "", "0"],
-     ["Error con esos datos", "Saliste de FISICA"])
+     ["mu debe ser > 0", "Saliste de FISICA"])
 caso("fisica graficas 0 puntos", E.fisica, ["3", "2", "", "", "0"],
      ["necesito 2 puntos o mas", "Saliste de FISICA"])
 caso("fisica nval **", lambda: _buf.append(
@@ -917,6 +917,28 @@ caso("opcion: q regresa al menu", E.fisica, ["11", "20", "1", "1500", "q", "", "
      ["(regresaste al menu)", "Saliste de FISICA"])
 caso("g: escribir 9.8 lo cambia", lambda: (E.cambia_g(), E.pone_g(9.81)), ["9.8"], ["listo: g = 9.8 m/s2"])
 caso("g negativa no", lambda: (E.cambia_g(), E.pone_g(9.81)), ["3", "-9.81"], ["g va positiva"])
+
+# ---------- FISICA: lo que encontro la 2a verificacion (programas partidos) ----------
+caso("rampa: mu con signo menos", E.inclinado, ["20", "1", "1500", "1", "1", "-0.10", "", "80", "", ""],
+     ["a = 2.433 m/s2", "vf = 19.732 m/s", "d = 198.441 m"])
+caso("piso: mu con signo menos", E.horizontal, ["1", "1", "1", "20", "1", "30", "100", "-0.2"],
+     ["f = 29.24 N", "a = 2.868 m/s2"])
+caso("coma de miles dentro de una cuenta", lambda: _buf.append(
+         " ".join(["%g" % E.nval(t) for t in ("1,200/100", "17,000/1000", "250/1,000", "20,5*2", "1,200")])),
+     [], ["12 17 0.25 41 1200"])
+caso("derrape: mu con signo menos", E.derrape, ["2", "25", "-0.5"], ["d = 63.71 m", "t = 5.097 s"])
+caso("derrape: mu = 0", E.derrape, ["2", "25", "0"], ["mu debe ser > 0"])
+caso("caida: datos exactos sin v0", E.caida, ["", "29.43", "", "44.145"], ["v0y = 0.0 m/s", "t   = 3.0 s"])
+caso("mrua: v0 = 0 despejada no frena", E.mrua, ["0", "", "", "", "", "0.6", "7", "14.7"],
+     ["v0 = 0.0 m/s", "vf = 4.2 m/s", "Acceleration:"])
+caso("opcion: enter no elige a escondidas", E.horizontal, ["1", "1", "1", "25", "", "2", "20", "80", "0.15"],
+     ["opcion no valida: escribe 1 a 2", "a = 1.371 m/s2"])
+caso("unidades: el exponente no se hereda", E.fisica,
+     ["1", "1", "20", "m2", "cm2", "", "1", "1", "5000", "", "1", "km", "", "0"],
+     ["20 m2 = 200,000 cm2", "5000 m = 5 km", "Saliste de FISICA"])
+caso("unidades: megalitros", E.conversiones, ["1", "2", "ML", "L"], ["2 ML = 2,000,000 L"])
+caso("trabajo: Wnet sin ruido de redondeo", E.trabajo,
+     ["6", "25", "1", "2000", "1", "1", "", "1", "15", "1", "1", "0.25", "1", "200"], ["Wnet = 0.0 J"])
 
 # ---------- resultado ----------
 
