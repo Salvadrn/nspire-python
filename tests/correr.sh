@@ -34,6 +34,10 @@ corre() {
 
 echo "--- bateria (general + sat) ---"
 printf '0\n0\n' | python3 tests/pruebas.py | tail -n 12
+echo "--- bateria con el error de input() de la Nspire, a varios anchos ---"
+for ancho in 14 24 36; do
+    printf '0\n0\n' | python3 tests/pruebas.py $ancho | tail -n 2
+done
 if [ -x "$MP" ]; then
     # la bateria carga general + sat + todos los casos a la vez: necesita
     # mas heap que un archivo solo. Los 4 archivos sueltos (abajo) van a
