@@ -33,20 +33,42 @@ _buf = []
 _cola = []
 _llamadas = [0]
 
+# pruebas.py ANCHO: imita el error de la Nspire (foto del 26-oct): si el
+# renglon (lo ya impreso sin salto + la pregunta) llena ANCHO caracteres,
+# input() regresa tambien el pedazo de la pregunta del ultimo renglon.
+# Toda la bateria debe pasar igual con cualquier ancho (correr.sh prueba
+# varios): asi el programa no depende del ancho ni del tamano de letra.
+_ANCHO = int(sys.argv[1]) if len(sys.argv) > 1 else 0
+_col = [""]
+_ecos = [0, 0]       # veces que se disparo; con respuesta tecleada
+
+
+def _eco(p, r):
+    linea = _col[0] + p
+    _col[0] = ""
+    if _ANCHO and len(linea) >= _ANCHO:
+        _ecos[0] += 1
+        if r != "":
+            _ecos[1] += 1
+        return linea[((len(linea) - 1) // _ANCHO) * _ANCHO:] + r
+    return r
+
 
 def _input(p=""):
     _llamadas[0] += 1
     if _llamadas[0] > 600:
         raise KeyboardInterrupt("demasiados input(): ciclo infinito?")
     if p[:2] == "--" or p[:1] == "[":
-        return ""                      # pausas de pantalla
+        return _eco(p, "")             # pausas de pantalla
     if not _cola:
         raise KeyboardInterrupt("faltan entradas en: " + p)
-    return _cola.pop(0)
+    return _eco(p, _cola.pop(0))
 
 
 def _print(*a, **k):
-    _buf.append(" ".join([str(x) for x in a]))
+    t = " ".join([str(x) for x in a])
+    _buf.append(t)
+    _col[0] = (_col[0] + t + k.get("end", "\n")).split("\n")[-1]
 
 
 E_NS["input"] = _input
@@ -868,3 +890,6 @@ if fallas:
     print("{} de {} casos con falla".format(len(fallas), total[0]))
 else:
     print("TODO OK: {} casos".format(total[0]))
+if _ANCHO:
+    print("(ancho {}: el eco se disparo {} veces, {} con dato tecleado)".format(
+        _ANCHO, _ecos[0], _ecos[1]))
