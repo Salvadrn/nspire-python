@@ -485,7 +485,7 @@ def _fo_muestra(tema):
     for ln in lineas:
         alto = (len(ln) - 1) // _FO_ANCHO + 1 if ln else 1
         if c + alto > _FO_ALTO:
-            if input("-- enter=mas, q=menu --").strip() == "q":
+            if input("[enter/q] ").strip()[-1:] == "q":
                 return
             c = 0
         print(ln)
