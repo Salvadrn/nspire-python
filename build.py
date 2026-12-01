@@ -17,6 +17,7 @@ Cada pieza marca lo que no entra cuando se junta con otras:
     # --- autorun ---        (de aqui al final: el arranque de la pieza)
 """
 import ast
+import re
 import builtins
 import math
 import os
@@ -42,6 +43,21 @@ OBJETIVOS = [
     ("general", ["calcpy", "formulas", "ap", "ai", "fisica", "sat"], "general",
      "Calculo AP + IA + Fisica + SAT"),
 ]
+
+# FISICA partida. La v10 entera pesa ~168 KB y la calc se REINICIA al
+# correrla (2026-11-30); la v9.1, de 86 KB, si corria. Cada parte lleva solo
+# las funciones que alcanzan sus menus (mas las de uso comun), y queda mas
+# chica que la v9.1. Los numeros del menu principal NO cambian: lo que va
+# en otra parte sale como "(en fis2)".
+PARTES = [
+    ("fis1", ["caida", "vertical", "proyectil", "horizontal", "inclinado",
+              "poleas", "equilibrio"],
+     "Fisica 1: caida, proyectil, fuerzas, rampa, equilibrio"),
+    ("fis2", ["energia", "trabajo"], "Fisica 2: energia y trabajo"),
+    ("fis3", ["conversiones", "vectores", "graficas", "mru", "mrua", "derrape"],
+     "Fisica 3: unidades, vectores, graficas, MRU, MRUA"),
+]
+MAX_PARTE = 86000      # bytes: lo que pesaba la v9.1, que si corria
 
 CABEZA = '''\
 # {nombre} - {desc}
@@ -235,6 +251,77 @@ def junta(nombre, piezas, fn, desc):
     return todo
 
 
+def recorta(src, menus):
+    """Deja en src (fisica ya procesada) solo los menus pedidos y lo que
+    alcanzan; el resto de ops queda como ("(en fisN)", None)."""
+    i = src.rindex("ops = [")
+    j = src.index("]", i) + 1
+    ents = re.findall(r'\("([^"]+)", (\w+)\)', src[i:j])
+    donde = {}
+    for nombre, ms, _ in PARTES:
+        for m in ms:
+            donde[m] = nombre
+    filas = []
+    for nom, fn in ents:
+        if fn in menus or fn not in donde:
+            filas.append('("{}", {})'.format(nom, fn))
+        else:
+            filas.append('("(en {})", None)'.format(donde[fn]))
+    src = src[:i] + "ops = [" + ",\n       ".join(filas) + "]" + src[j:]
+    arbol = ast.parse(src)
+    ls = src.split("\n")
+    nodos = []
+    for n in arbol.body:
+        if isinstance(n, (ast.FunctionDef, ast.ClassDef)):
+            nombre, tipo = n.name, "def"
+        elif isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Name):
+            nombre, tipo = n.targets[0].id, "def"
+        elif isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Subscript):
+            nombre, tipo = n.targets[0].value.id, "sub"       # UN_T["ton"] = ...
+        else:
+            nombre, tipo = None, "otro"
+        usa = set(x.id for x in ast.walk(n) if isinstance(x, ast.Name))
+        nodos.append((nombre, tipo, n.lineno - 1, n.end_lineno, usa))
+    vivos = set()
+    pila = ["fisica"]
+    while pila:
+        x = pila.pop()
+        if x in vivos:
+            continue
+        vivos.add(x)
+        for nombre, tipo, _, _, usa in nodos:
+            if nombre == x:
+                pila.extend(usa)
+    out = []
+    pos = 0
+    for nombre, tipo, ini, fin, _ in nodos:
+        out.extend(ls[pos:ini])
+        pos = fin
+        if tipo != "otro" and nombre not in vivos:
+            while out and out[-1].lstrip().startswith("#") \
+                    and not out[-1].startswith("# ---"):
+                out.pop()                 # el comentario pegado arriba
+            continue
+        out.extend(ls[ini:fin])
+    out.extend(ls[pos:])
+    return re.sub(r"\n{4,}", "\n\n\n", "\n".join(out))
+
+
+def junta_parte(nombre, menus, desc):
+    src = recorta(procesa("fisica"), menus)
+    errores = revisa_micropython(nombre, src)
+    todo = CABEZA.format(nombre=nombre, desc=desc, piezas="fisica.py") + \
+        "\n\n" + src + ARRANQUE.format(fn="fisica")
+    if len(todo) > MAX_PARTE:
+        errores.append("{}: {} bytes, mas que la v9.1 ({}): la calc se puede"
+                       " reiniciar; pasa un menu a otra parte".format(
+                           nombre, len(todo), MAX_PARTE))
+    if errores:
+        sys.exit("NO se genero {}.py:\n  ".format(nombre) + "\n  ".join(errores))
+    compile(todo, nombre + ".py", "exec")
+    return todo
+
+
 def a_tns(py, todo):
     # Luna trabaja en /tmp (fuente y .tns) y el .tns se copia al final: en
     # el Escritorio (iCloud, disco casi lleno) leer el .py recien escrito o
@@ -264,8 +351,9 @@ def a_tns(py, todo):
 def main():
     os.makedirs(SALIDA, exist_ok=True)
     hay_luna = os.path.exists(LUNA)
-    for nombre, piezas, fn, desc in OBJETIVOS:
-        todo = junta(nombre, piezas, fn, desc)
+    trabajos = [(n, junta(n, p, f, d)) for n, p, f, d in OBJETIVOS]
+    trabajos += [(n, junta_parte(n, m, d)) for n, m, d in PARTES]
+    for nombre, todo in trabajos:
         py = os.path.join(SALIDA, nombre + ".py")
         with open(py, "w", encoding="utf-8") as f:
             f.write(todo)
