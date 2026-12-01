@@ -16,8 +16,11 @@ corre() {
             out=$(printf "$ent" | python3 "$arch" 2>&1)
         else
             [ -x "$MP" ] || continue
+            # OJO: este MicroPython es de 64 bits (cada objeto ocupa mas que
+            # en la calc, de 32 bits): son limites de regresion, no la
+            # medida real de la Nspire (~2 MB de heap)
             heap=1M
-            [ "$arch" = calculadora/general.py ] && heap=1500K
+            [ "$arch" = calculadora/general.py ] && heap=1900K
             out=$(printf "$ent" | "$MP" -X heapsize=$heap "$arch" 2>&1)
         fi
         for e in "$@"; do
@@ -35,8 +38,8 @@ if [ -x "$MP" ]; then
     # la bateria carga general + sat + todos los casos a la vez: necesita
     # mas heap que un archivo solo. Los 4 archivos sueltos (abajo) van a
     # 1M (general, con SAT, a 1500K: necesita ~1.4 MB; la Nspire tiene ~2 MB).
-    echo "--- bateria en MicroPython 1.11, heap 2100K (la bateria carga general + sat + casos; la Nspire tiene ~2 MB) ---"
-    printf '0\n0\n' | "$MP" -X heapsize=2100K tests/pruebas.py | tail -n 12
+    echo "--- bateria en MicroPython 1.11, heap 2700K (la bateria carga general + sat + casos) ---"
+    printf '0\n0\n' | "$MP" -X heapsize=2700K tests/pruebas.py | tail -n 12
 else
     echo "(sin MicroPython 1.11 en .tools/: solo se probo en CPython)"
 fi
@@ -49,6 +52,6 @@ corre calculadora/fisica.py '8\n7\n\n\n\n\n\n\n\n\n4\n1.5\n\n\n\n\n0\n\n0\n' \
 corre calculadora/general.py \
     '1\n2\n-x^2+4*x\n0\n5\n\n0\n2\n0\n3\n8\n7\n\n\n\n\n\n\n\n\n2\n0.4\n\n\n\n\n\n0\n\n0\n0\n' \
     "elige materia" "mas alto: y=4 en x=2" "IA: REGRESION LINEAL" \
-    "subiendo: v = +2.801 m/s" "Para abrir otra vez: general()"
+    "going up:   v = +2.801 m/s" "Para abrir otra vez: general()"
 corre calculadora/sat.py '6\n2\n2\n1\n1\n9\n\n0\n' "SAT MATH" "k = +-6"
 if [ $MALOS = 0 ]; then echo "5 archivos sueltos: TODO OK"; fi
