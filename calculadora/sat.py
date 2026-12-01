@@ -670,7 +670,7 @@ def _sat_entrada(prompt, q_ok=False):
     va en el suyo y se escribe despues de '> ' (si no, la calc regresa
     tambien el pedazo de la pregunta junto con la respuesta).
     'q' o 'menu' regresan al menu; q_ok=True cuando q es una letra."""
-    if len(prompt) > 28:
+    if len(prompt) > 12:
         print(prompt.rstrip())
         r = input("> ")
     else:
@@ -781,7 +781,7 @@ def _s_muestra(tema):
     for ln in lineas:
         alto = (len(ln) - 1) // _S_ANCHO + 1 if ln else 1
         if c + alto > _S_ALTO:
-            if input("-- enter=mas, q=menu --").strip() == "q":
+            if input("[enter/q] ").strip()[-1:] == "q":
                 return
             c = 0
         print(ln)
