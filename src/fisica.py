@@ -4171,6 +4171,11 @@ def fisica():
         if not 0 <= k < len(ops):
             print("Opcion no valida")
             continue
+        if ops[k][1] is None:
+            # version partida: ese tema va en otro programa
+            print("ese tema esta en el programa")
+            print(ops[k][0].strip("()").replace("en ", "") + " (abrelo aparte)")
+            continue
         sep()
         try:
             ops[k][1]()
