@@ -154,16 +154,21 @@ def nombres_top(src):
 # regresa tambien el pedazo de la pregunta ("paralela): 90" -> numero no
 # valido). Las preguntas largas pasan por estas funciones, que las ponen
 # en su propio renglon; cualquier otro input() lleva texto corto y fijo.
-LARGO_INPUT = 28
+LARGO_INPUT = 12
 ENTRADAS = ("pide", "_ap_entrada", "_ai_entrada", "_sat_entrada")
 
 
 def revisa_input(nombre, src):
+    """Toda pregunta de mas de LARGO_INPUT caracteres va en su renglon y se
+    contesta despues de '> ' (asi no depende del ancho ni del tamano de
+    letra de la calc). Solo se libra un input() cuyo valor NO se usa
+    (pausas tipo '(enter para volver al menu)')."""
     errores = []
 
     def visita(nodo, fn):
         for h in ast.iter_child_nodes(nodo):
             f2 = h.name if isinstance(h, (ast.FunctionDef, ast.AsyncFunctionDef)) else fn
+            pausa = isinstance(nodo, ast.Expr)      # el valor se tira
             if isinstance(h, ast.Call) and isinstance(h.func, ast.Name) \
                     and h.func.id == "input" and fn not in ENTRADAS:
                 arg = h.args[0] if h.args else None
@@ -171,7 +176,7 @@ def revisa_input(nombre, src):
                                             and isinstance(arg.value, str)):
                     errores.append("{}: input() con pregunta armada en linea {}"
                                    " (usa {})".format(nombre, h.lineno, "/".join(ENTRADAS)))
-                elif arg is not None and len(arg.value) > LARGO_INPUT:
+                elif arg is not None and len(arg.value) > LARGO_INPUT and not pausa:
                     errores.append("{}: input() con pregunta de {} caracteres en"
                                    " linea {} (max {}; usa {})".format(
                                        nombre, len(arg.value), h.lineno,
