@@ -1308,8 +1308,16 @@ def w_vf(m, Wn, d=None):
     v0 = dato("v0 initial velocity (m/s, enter si no piden vf): ")
     if v0 is None:
         return
-    v2 = v0 * v0 + 2 * Wn / m
     print("PROCEDIMIENTO: Wnet = Kf - Ki")
+    if d:
+        # la v en OTRO punto (ej. a 1.5 m de los 2 m): con fuerzas
+        # constantes el trabajo neto crece parejo con la distancia
+        x = dato("d donde piden la v (m, enter = los " + r6(d) + " m): ")
+        if x is not None and x > 0 and x != d:
+            tr_paso("Wnet (net work in " + r6(x) + " m)", "Wnet*" + r6(x) + "/" + r6(d), r6(Wn) + "(" + r6(x) + ")/" + r6(d), Wn * x / d, "J")
+            Wn = Wn * x / d
+            d = x
+    v2 = v0 * v0 + 2 * Wn / m
     if v2 < 0:
         print("vf^2 < 0: se frena antes de esa d")
         return
