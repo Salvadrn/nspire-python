@@ -420,6 +420,13 @@ caso("ia examen", _examen_ia, [],
 
 
 
+def _prueba_nval_calc(t):
+    try:
+        return "%g" % E.nval_calc(t)
+    except ValueError:
+        return "mal"
+
+
 def _prueba_nval(t):
     try:
         return str(E.nval(t))
@@ -477,7 +484,7 @@ caso("fisica nval sin mantisa", lambda: _buf.append(
      [], ["mal mal mal mal 2000.0"])
 caso("fisica r2 medio arriba", lambda: _buf.append(
          E.r2(0.5095) + " " + E.r2(0.0025) + " " + E.r2(-7.3385)),
-     [], ["0.51 0.003 -7.339"])
+     [], ["0.51 0.0025 -7.339"])
 caso("fisica rp negativo", E.caida, ["-8", "", "", "30"],
      ["raiz((-8.0)^2+19.62(30.0))", "vf  = 25.546 m/s"])
 caso("fisica resultado = procedimiento", E.derrape, ["1", "0.25", "25"],
@@ -500,7 +507,7 @@ caso("fisica r2", lambda: _buf.append(
          E.r2(78.43000000000001) + " " + E.r2(7) + " " + E.r2(1.3368)
          + " " + E.r2(-0.0004) + " " + E.r2(2970024100.046)
          + " " + E.r2(123456789012.345) + " " + E.r2(1e20)),
-     [], ["78.43 7.0 1.337 0.0 2970024100.046 123456789012.345 1e+20"])
+     [], ["78.43 7.0 1.337 -0.0004 2970024100.046 123456789012.345 1e+20"])
 
 # ---------- AP: bateria de la 4a ronda (ceros planos, saltos, limites) ----------
 
@@ -870,17 +877,38 @@ _EN = [
     ("punto U a h", E.en_punto, ["250", "14.4/3.6", "", "4.9x10^5"], ["h = 199.796 m", "Em = 492000.0 J"]),
     ("cuesta L sin (Practice 3)", lambda: E.en_puntos(True), ["90", "500sin(5)", "", "60", "1", "500", "0"],
      ["vB = 13.723 m/s", "Wf = -30000.0 J"]),
-    ("energia perdida", E.en_perdida, ["2000", "0", "5", "20", "", ""], ["Wf = -375000.0 J"]),
+    ("energia perdida", E.en_perdida, ["2000", "0", "20", "", "5", ""], ["Wf = -375000.0 J"]),
+    ("energia perdida orden natural", E.en_perdida, ["15", "5", "5", "3.2", "6.347", "5"],
+     ["Em0 = 923.25 J", "Wf = -150.237 J"]),
+    ("rampa piso angulo malo", E.en_rampa_piso, ["2", "5", "135", "0.2", "", "3"], ["angulo entre 0 y 90"]),
 ]
 for _n, _f, _e, _x in _EN:
     caso("energia " + _n, _f, _e, _x)
 
 # ---------- FISICA: trabajo (5.Work.pdf + Last_practice P6-P7) ----------
-caso("trabajo LP6 caja en piso", E.trabajo, ["5", "1", "10", "1", "25", "30", "1", "0.15", "3", ""],
-     ["WFext = 64.952", "WFf = -38.52", "Wnet = 26.432"])
+caso("trabajo LP6 caja en piso", E.trabajo, ["5", "1", "10", "1", "25", "30", "1", "0.15", "3", "1", ""],
+     ["WFext = 64.952", "WFf = -38.52", "Wnet = 26.432", "Wnet = 0 J  (Kf = Ki)", "= 15.637 N"])
+caso("trabajo friccion con signo menos", E.trabajo, ["5", "1", "10", "1", "25", "30", "2", "-5", "3", ""],
+     ["WFf = -15.0 J", "Wnet = 49.952"])
+caso("trabajo angulo con W = F*d", E.trabajo, ["1", "1.5", "0.6", "", "0.9"], ["0.0 degrees"])
 caso("trabajo LP7 baul en rampa", E.trabajo,
      ["6", "20", "1", "45", "1", "1", "650", "1", "30", "1", "1", "0.75", "2", "12", ""],
      ["WFext = 19750.293", "WFf = -2363.737"])
+
+# ---------- FISICA: lo que encontro la verificacion independiente ----------
+caso("r2 numeros chicos", lambda: _buf.append(
+         E.r2(0.0004905) + " " + E.r2(3.35e-5) + " " + E.r2(6e-17) + " " + E.r2(0.012)),
+     [], ["0.000491 3.35x10^-5 0.0 0.012"])
+caso("hora 1:30 no es 30", lambda: _buf.append(_prueba_nval_calc("1:30") + _prueba_nval_calc("x>3")),
+     [], ["mal3"])
+caso("miles en la mantisa", lambda: _buf.append("%g" % E.nval("1,200x10^3")), [], ["1.2e+06"])
+caso("opcion: un numero con punto no es opcion", E.inclinado,
+     ["20", "1", "1500", "1", "0.10", "1", "0.10", "", "80", "", ""],
+     ["opcion no valida: escribe 1 a 3", "a = 2.433 m/s2", "vf = 19.732 m/s", "d = 198.441 m"])
+caso("opcion: q regresa al menu", E.fisica, ["11", "20", "1", "1500", "q", "", "0"],
+     ["(regresaste al menu)", "Saliste de FISICA"])
+caso("g: escribir 9.8 lo cambia", lambda: (E.cambia_g(), E.pone_g(9.81)), ["9.8"], ["listo: g = 9.8 m/s2"])
+caso("g negativa no", lambda: (E.cambia_g(), E.pone_g(9.81)), ["3", "-9.81"], ["g va positiva"])
 
 # ---------- resultado ----------
 
