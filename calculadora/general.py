@@ -3669,22 +3669,75 @@ _curso()
 
 
 G = 9.81
+GS = "9.81"     # g, 2g y g/2 como salen en los procedimientos
+G2S = "19.62"
+GHS = "4.905"
+
+def pone_g(g):
+    global G, GS, G2S, GHS
+    G = g
+    GS = "%.8g" % g
+    G2S = "%.8g" % (2 * g)
+    GHS = "%.8g" % (g / 2)
+
+def cambia_g():
+    print("g ahora = " + GS + " m/s2")
+    print("1) 9.81   2) 9.8   3) otra")
+    r = input("> ").strip()
+    if r == "1":
+        pone_g(9.81)
+    elif r == "2":
+        pone_g(9.8)
+    elif r == "3":
+        pone_g(num("g (m/s2): "))
+    print("listo: g = " + GS + " m/s2 en todo")
 
 class AlMenu(Exception):
     # 'q' en cualquier dato: regresa al menu principal
     pass
 
+FUNS = ("sqrt", "raiz", "sin", "cos", "tan", "pi")
+
 def cuenta(s):
-    # cuentas sencillas: 180-20, 2*pi, 3/4, 2^3 (solo numeros y + - * / ( ))
+    # cuentas: 180-20, 2*pi, 3/4, 2^3, 12/sin(20), sqrt(10), 2sqrt(3)
+    # (sin/cos/tan en grados; solo numeros, + - * / ( ) y esas funciones)
     s = s.replace("^", "**")
-    t = s.replace("pi", "")
+    t = s
+    for f in FUNS:
+        t = t.replace(f, "")
     for ch in t:
         if ch not in "0123456789.+-*/()eE":
             raise ValueError("no es numero")
+    # multiplicacion implicita: 2sqrt(3), 2(3+1), (1+2)(3)
+    u = ""
+    for i in range(len(s)):
+        if i > 0 and s[i] in "srctp(" and (s[i - 1] in "0123456789.)"):
+            u = u + "*"
+        u = u + s[i]
     try:
-        return float(eval(s, {"pi": pi}))
+        return float(eval(u, {"pi": pi, "sqrt": sqrt, "raiz": sqrt,
+                              "sin": lambda x: sin(radians(x)),
+                              "cos": lambda x: cos(radians(x)),
+                              "tan": lambda x: tan(radians(x))}))
     except Exception:
         raise ValueError("no es numero")
+
+def comas(s):
+    # '1,200' y '89,000,000' = miles (asi escribe la maestra); '20,5' y
+    # '0,005' = decimal; con punto y coma ('1,234.5') la coma es de miles
+    if "," not in s:
+        return s
+    if "." in s:
+        return s.replace(",", "")
+    p = s.lstrip("+-").split(",")
+    if p[0].isdigit() and p[0][0] != "0" and len(p[0]) <= 3:
+        miles = True
+        for q in p[1:]:
+            if len(q) != 3 or not q.isdigit():
+                miles = False
+        if miles:
+            return s.replace(",", "")
+    return s.replace(",", ".")
 
 def nval(s):
     # acepta 3e-5, 3x10^-5, 4*10^8, 10^-3, 20 grados (con el simbolo de
@@ -3692,16 +3745,16 @@ def nval(s):
     # (la tecla ^ de la Nspire escribe ** dentro de Python)
     for a, b in (("\u2212", "-"), ("\u2013", "-"), ("\u2014", "-"),
                  ("\u207b", "-"), ("\u00b0", ""), ("\u00ba", ""),
-                 ("grados", ""), ("deg", ""), (",", "."),
+                 ("grados", ""), ("deg", ""),
                  ("\u03c0", "pi"), (" ", "")):
         s = s.replace(a, b)
+    s = comas(s)
     for tk in ("x10**", "X10**", "*10**", "x10^", "X10^", "*10^"):
         s = s.replace(tk, "e")
     for pre in ("10**", "10^"):
-        if s.startswith(pre):
-            s = "1e" + s[len(pre):]
-        elif s.startswith("-" + pre):
-            s = "-1e" + s[len(pre) + 1:]
+        r = s.lstrip("-")[len(pre):]
+        if s.lstrip("-").startswith(pre) and r.lstrip("+-").isdigit():
+            s = s[:len(s) - len(r) - len(pre)] + "1e" + r
     # sin mantisa ('e2', 'x10^2', '.'): MicroPython lo lee como 0.0
     m = s.lstrip("+-").split("e")[0].split("E")[0]
     if m.replace(".", "") == "":
@@ -4046,7 +4099,7 @@ def mrua():
     if F is not None and mm is not None and mm > 0 and a is None:
         f = mu * mm * G
         a = (F - f) / mm
-        proc.append("f=mu*m*g = " + r2(mu) + "(" + r2(mm) + ")(9.81) = " + r2(f) + " N")
+        proc.append("f=mu*m*g = " + r2(mu) + "(" + r2(mm) + ")(" + GS + ") = " + r2(f) + " N")
         proc.append("a=(F-f)/m = (" + r2(F) + "-" + rp(f) + ")/" + rp(mm) + " = " + r2(a))
         if a < 0:
             proc.append("F no vence la friccion: revisa si arranca")
@@ -4071,10 +4124,10 @@ def mrua():
             return
         if vref is not None and vref < 0:
             a = mu * G
-            proc.append("a=+mu*g (va hacia -x) = (" + r2(mu) + ")(9.81) = " + r2(a))
+            proc.append("a=+mu*g (va hacia -x) = (" + r2(mu) + ")(" + GS + ") = " + r2(a))
         else:
             a = -mu * G
-            proc.append("a=-mu*g = -(" + r2(mu) + ")(9.81) = " + r2(a))
+            proc.append("a=-mu*g = -(" + r2(mu) + ")(" + GS + ") = " + r2(a))
     t_dato = t
     if fric and v0 is None and vf is None and t is not None and \
             x is not None and abs(x) < 0.5 * mu * G * t * t * (1 - 1e-9):
@@ -4219,14 +4272,14 @@ def derrape():
         mu = num("mu friction coefficient: "); d = num("d skid mark length (m): ")
         v0 = sqrt(2 * mu * G * d)
         print("PROCEDIMIENTO:")
-        di("  a=mu*g = (" + r2(mu) + ")(9.81) = " + r2(mu * G))
-        di("  v0=raiz(2*mu*g*d) = raiz(2(" + r2(mu) + ")(9.81)(" + r2(d) + "))")
+        di("  a=mu*g = (" + r2(mu) + ")(" + GS + ") = " + r2(mu * G))
+        di("  v0=raiz(2*mu*g*d) = raiz(2(" + r2(mu) + ")(" + GS + ")(" + r2(d) + "))")
         di("a =", r2(mu * G, 3), "m/s2 (braking acceleration)")
         di("v0 (velocity when the skid starts) =", r2(v0, 3), "m/s =", r2(v0 * 3.6, 1), "km/h")
     else:
         v0 = num("v0 initial velocity (m/s): "); mu = num("mu friction coefficient: ")
         print("PROCEDIMIENTO:")
-        di("  d=v0^2/(2*mu*g) = " + rp(v0) + "^2/(2(" + r2(mu) + ")(9.81))")
+        di("  d=v0^2/(2*mu*g) = " + rp(v0) + "^2/(2(" + r2(mu) + ")(" + GS + "))")
         di("  t=v0/(mu*g)")
         di("d =", r2(v0 * v0 / (2 * mu * G), 3), "m (stopping distance)")
         di("t =", r2(v0 / (mu * G), 3), "s (stopping time)")
@@ -4244,27 +4297,27 @@ def caida():
         if v0 is not None and t is not None:
             if vf is None:
                 vf = v0 + G * t
-                proc.append("vf=v0+g*t = " + r2(v0) + "+9.81(" + r2(t) + ") = " + r2(vf))
+                proc.append("vf=v0+g*t = " + r2(v0) + "+" + GS + "(" + r2(t) + ") = " + r2(vf))
             if h is None:
                 h = v0 * t + 0.5 * G * t * t
-                proc.append("h=v0t+.5gt^2 = " + r2(v0) + "(" + r2(t) + ")+4.905(" + r2(t) + ")^2 = " + r2(h))
+                proc.append("h=v0t+.5gt^2 = " + r2(v0) + "(" + r2(t) + ")+" + GHS + "(" + r2(t) + ")^2 = " + r2(h))
         if v0 is not None and h is not None and vf is None:
             v2 = v0 * v0 + 2 * G * h
             if v2 < 0:
                 print("Imposible: revisa datos")
                 return
             vf = sqrt(v2)
-            proc.append("vf=raiz(v0^2+2gh) = raiz(" + rp(v0) + "^2+19.62(" + r2(h) + ")) = " + r2(vf))
+            proc.append("vf=raiz(v0^2+2gh) = raiz(" + rp(v0) + "^2+" + G2S + "(" + r2(h) + ")) = " + r2(vf))
         if v0 is not None and vf is not None:
             if t is None:
                 t = (vf - v0) / G
-                proc.append("t=(vf-v0)/g = (" + r2(vf) + "-(" + r2(v0) + "))/9.81 = " + r2(t))
+                proc.append("t=(vf-v0)/g = (" + r2(vf) + "-(" + r2(v0) + "))/" + GS + " = " + r2(t))
             if h is None:
                 h = (vf * vf - v0 * v0) / (2 * G)
                 proc.append("h=(vf^2-v0^2)/2g = " + r2(h))
         if vf is not None and t is not None and v0 is None:
             v0 = vf - G * t
-            proc.append("v0=vf-g*t = " + r2(vf) + "-9.81(" + r2(t) + ") = " + r2(v0))
+            proc.append("v0=vf-g*t = " + r2(vf) + "-" + GS + "(" + r2(t) + ") = " + r2(v0))
         if vf is not None and h is not None and v0 is None:
             v2 = vf * vf - 2 * G * h
             if v2 < 0:
@@ -4274,7 +4327,7 @@ def caida():
             proc.append("v0=raiz(vf^2-2gh) = " + r2(v0) + " (se tomo +)")
         if t is not None and h is not None and v0 is None and t != 0:
             v0 = (h - 0.5 * G * t * t) / t
-            proc.append("v0=(h-4.905t^2)/t = " + r2(v0))
+            proc.append("v0=(h-" + GHS + "t^2)/t = " + r2(v0))
     faltan = [n for n, z in [("v0y",v0),("vf",vf),("t",t),("h",h)] if z is None]
     if faltan:
         print("Me faltan datos:", faltan, "- da al menos 2")
@@ -4312,7 +4365,7 @@ def vert_nivel(v0, y, proc):
         di("es la cima: v = 0 en t =", r2(ts), "s")
         return
     v2 = v0 * v0 - 2 * G * y
-    proc.append("v^2=v0^2-2gy = " + r6(v0) + "^2-19.62(" + r6(y) + ") = " + r6(v2))
+    proc.append("v^2=v0^2-2gy = " + r6(v0) + "^2-" + G2S + "(" + r6(y) + ") = " + r6(v2))
     if v2 < 0:
         proc_print(proc)
         sep()
@@ -4320,7 +4373,7 @@ def vert_nivel(v0, y, proc):
         return
     v = sqrt(v2)
     proc.append("v=raiz(" + r6(v2) + ") = " + r2(v))
-    proc.append("t=(v0 -+ v)/g = (" + r6(v0) + " -+ " + r6(v) + ")/9.81")
+    proc.append("t=(v0 -+ v)/g = (" + r6(v0) + " -+ " + r6(v) + ")/" + GS)
     proc_print(proc)
     sep()
     t1 = (v0 - v) / G
@@ -4346,15 +4399,15 @@ def vertical():
         if o == "1":
             q = num("tsub time to reach max height (s): ")
             v0 = G * q
-            pre = "v0 (initial velocity) = g*tsub = 9.81(" + r6(q) + ") = " + r2(v0) + " m/s"
+            pre = "v0 (initial velocity) = g*tsub = " + GS + "(" + r6(q) + ") = " + r2(v0) + " m/s"
         elif o == "2":
             q = num("hmax maximum height (m): ")
             v0 = sqrt(2 * G * q) if q > 0 else 0.0
-            pre = "v0 (initial velocity) = raiz(2g*hmax) = raiz(19.62(" + r6(q) + ")) = " + r2(v0) + " m/s"
+            pre = "v0 (initial velocity) = raiz(2g*hmax) = raiz(" + G2S + "(" + r6(q) + ")) = " + r2(v0) + " m/s"
         elif o == "3":
             q = num("total time in the air (s): ")
             v0 = G * q / 2
-            pre = "v0 (initial velocity) = g*tvuelo/2 = 9.81(" + r6(q) + ")/2 = " + r2(v0) + " m/s"
+            pre = "v0 (initial velocity) = g*tvuelo/2 = " + GS + "(" + r6(q) + ")/2 = " + r2(v0) + " m/s"
         else:
             print("opcion no valida")
             return
@@ -4367,9 +4420,9 @@ def vertical():
     print("PROCEDIMIENTO:")
     if pre:
         di("  " + pre)
-    di("  hmax=v0^2/2g = " + r6(v0) + "^2/19.62 = " + r2(hm))
-    di("  tsub=v0/g = " + r6(v0) + "/9.81 = " + r2(ts))
-    di("  tvuelo=2v0/g = 2(" + r6(v0) + ")/9.81 = " + r2(tv))
+    di("  hmax=v0^2/2g = " + r6(v0) + "^2/" + G2S + " = " + r2(hm))
+    di("  tsub=v0/g = " + r6(v0) + "/" + GS + " = " + r2(ts))
+    di("  tvuelo=2v0/g = 2(" + r6(v0) + ")/" + GS + " = " + r2(tv))
     sep()
     print("Maximum height above the release point:")
     di("h max =", r2(hm), "m")
@@ -4417,8 +4470,8 @@ def vertical():
             print("PROCEDIMIENTO:")
             if nota:
                 print("  (" + nota + " = " + r6(t) + ")")
-            di("  y=v0t-.5gt^2 = " + r6(v0) + "(" + r6(t) + ")-4.905(" + r6(t) + ")^2 = " + r2(y))
-            di("  v=v0-gt = " + r6(v0) + "-9.81(" + r6(t) + ") = " + r2(v))
+            di("  y=v0t-.5gt^2 = " + r6(v0) + "(" + r6(t) + ")-" + GHS + "(" + r6(t) + ")^2 = " + r2(y))
+            di("  v=v0-gt = " + r6(v0) + "-" + GS + "(" + r6(t) + ") = " + r2(v))
             sep()
             print("Where is the ball at t =", r6(t), "s?")
             if t == tv:
@@ -4452,8 +4505,8 @@ def vertical():
             t2 = ts + v / G
             print("PROCEDIMIENTO:")
             print("  desde la cima cae d: v=raiz(2gd)")
-            di("  v=raiz(19.62(" + r6(d) + ")) = " + r2(v))
-            di("  t=tsub -+ v/g = " + r6(ts) + " -+ " + r6(v) + "/9.81")
+            di("  v=raiz(" + G2S + "(" + r6(d) + ")) = " + r2(v))
+            di("  t=tsub -+ v/g = " + r6(ts) + " -+ " + r6(v) + "/" + GS)
             sep()
             print("Height (" + r6(d) + " m short of max height):")
             di("y = hmax-d =", r2(hm - d), "m")
@@ -4472,10 +4525,10 @@ def vertical():
             v = sqrt(v0 * v0 + 2 * G * h)
             t = (v0 + v) / G
             print("PROCEDIMIENTO:")
-            print("  llega a y=-h: -h = v0t-4.905t^2")
-            di("  4.905t^2-" + r6(v0) + "t-" + r6(h) + " = 0")
+            print("  llega a y=-h: -h = v0t-" + GHS + "t^2")
+            di("  " + GHS + "t^2-" + r6(v0) + "t-" + r6(h) + " = 0")
             print("  t=(v0+raiz(v0^2+2gh))/g")
-            di("   =(" + r6(v0) + "+raiz(" + r6(v0) + "^2+19.62(" + r6(h) + ")))/9.81")
+            di("   =(" + r6(v0) + "+raiz(" + r6(v0) + "^2+" + G2S + "(" + r6(h) + ")))/" + GS)
             sep()
             print("Total time when it reaches the floor:")
             print("t total =", r2(t), "s (from the throw)")
@@ -4518,14 +4571,14 @@ def proyectil():
     di("  v0x (initial horizontal velocity) = v0*cos(" + r6(a) + ") = " + r6(v0) + "cos(" + r6(a) + ") = " + r2(vx) + " m/s")
     di("  v0y (initial vertical velocity) = v0*sin(" + r6(a) + ") = " + r6(v0) + "sin(" + r6(a) + ") = " + r2(vy) + " m/s")
     if vy > 0:
-        di("  tsub (time to reach max height) = v0y/g = " + r6(vy) + "/9.81 = " + r2(vy / G) + " s")
-        di("  hmax (maximum height) = v0y^2/2g = " + r6(vy) + "^2/19.62 = " + r2(vy * vy / (2 * G)) + " m")
+        di("  tsub (time to reach max height) = v0y/g = " + r6(vy) + "/" + GS + " = " + r2(vy / G) + " s")
+        di("  hmax (maximum height) = v0y^2/2g = " + r6(vy) + "^2/" + G2S + " = " + r2(vy * vy / (2 * G)) + " m")
     if h == 0:
-        di("  t (time in the air) = 2v0y/g = 2(" + r6(vy) + ")/9.81 = " + r2(t) + " s")
+        di("  t (time in the air) = 2v0y/g = 2(" + r6(vy) + ")/" + GS + " = " + r2(t) + " s")
     else:
-        di("  t (time in the air) = (v0y+raiz(v0y^2+2gh))/g = (" + r6(vy) + "+raiz(" + rp(vy) + "^2+19.62(" + r6(h) + ")))/9.81 = " + r2(t) + " s")
+        di("  t (time in the air) = (v0y+raiz(v0y^2+2gh))/g = (" + r6(vy) + "+raiz(" + rp(vy) + "^2+" + G2S + "(" + r6(h) + ")))/" + GS + " = " + r2(t) + " s")
     di("  R (total horizontal distance) = v0x*t = " + r6(vx) + "(" + r6(t) + ") = " + r2(R) + " m")
-    di("  vfy (final vertical velocity) = v0y-g*t = " + r6(vy) + "-9.81(" + r6(t) + ") = " + r2(vfy) + " m/s")
+    di("  vfy (final vertical velocity) = v0y-g*t = " + r6(vy) + "-" + GS + "(" + r6(t) + ") = " + r2(vfy) + " m/s")
     di("  vf (resultant velocity at impact) = raiz(v0x^2+vfy^2) = raiz(" + r6(vx) + "^2+" + rp(vfy) + "^2) = " + r2(vf) + " m/s")
     di("  ang (angle below the horizontal) = atan(|vfy|/v0x) = " + r2(angf, 2) + " degrees")
     sep()
@@ -4560,7 +4613,7 @@ def proyectil():
     print("vf =", r2(vf, 3), "m/s")
     di("  at", r2(angf, 2), "degrees below the horizontal")
     print("Acceleration (the whole time):")
-    di("ax = 0, ay = -9.81 m/s2")
+    di("ax = 0, ay = -" + GS + " m/s2")
     proy_ang_mas(vx, vy, h, t)
 
 def proy_ang_mas(vx, vy, h, tc):
@@ -4588,9 +4641,9 @@ def proy_ang_mas(vx, vy, h, tc):
         ang = degrees(atan2(abs(vyt), vx))
         print("PROCEDIMIENTO:")
         di("  x (horizontal position) = v0x*t = " + r6(vx) + "(" + r6(t) + ") = " + r2(x) + " m")
-        di("  y (vertical position) = v0y*t-.5gt^2 = " + r6(vy) + "(" + r6(t) + ")-4.905(" + r6(t) + ")^2 = " + r2(y) + " m")
+        di("  y (vertical position) = v0y*t-.5gt^2 = " + r6(vy) + "(" + r6(t) + ")-" + GHS + "(" + r6(t) + ")^2 = " + r2(y) + " m")
         di("  vx (horizontal velocity) = v0x = " + r2(vx) + " m/s (no cambia)")
-        di("  vy (vertical velocity) = v0y-g*t = " + r6(vy) + "-9.81(" + r6(t) + ") = " + r2(vyt) + " m/s")
+        di("  vy (vertical velocity) = v0y-g*t = " + r6(vy) + "-" + GS + "(" + r6(t) + ") = " + r2(vyt) + " m/s")
         di("  v (magnitude of the velocity) = raiz(vx^2+vy^2) = raiz(" + r6(vx) + "^2+" + rp(vyt) + "^2) = " + r2(v) + " m/s")
         sep()
         if t > tc * (1 + 1e-9):
@@ -4619,7 +4672,7 @@ def proy_horizontal():
     proc = []
     if h is not None and (v0 is not None or R is not None):
         t = sqrt(2 * h / G)
-        proc.append("t=raiz(2h/g) = raiz(2(" + r6(h) + ")/9.81) = " + r2(t))
+        proc.append("t=raiz(2h/g) = raiz(2(" + r6(h) + ")/" + GS + ") = " + r2(t))
         if v0 is None:
             v0 = R / t
             proc.append("v0=R/t = " + r2(R) + "/" + r6(t) + " = " + r2(v0))
@@ -4633,7 +4686,7 @@ def proy_horizontal():
         t = R / v0
         proc.append("t=R/v0 = " + r2(R) + "/" + rp(v0) + " = " + r2(t))
         h = 0.5 * G * t * t
-        proc.append("h=.5gt^2 = 4.905(" + r6(t) + ")^2 = " + r2(h))
+        proc.append("h=.5gt^2 = " + GHS + "(" + r6(t) + ")^2 = " + r2(h))
     else:
         print("Necesito 2 de los 3 datos (v0, h, R)")
         return
@@ -4641,7 +4694,7 @@ def proy_horizontal():
     vf = sqrt(v0 * v0 + vfy * vfy)
     angc = degrees(atan2(vfy, v0))
     proc.append("vx (final horizontal velocity) = v0 = " + r2(v0) + " m/s (no cambia: ax = 0)")
-    proc.append("vfy=g*t = 9.81(" + r6(t) + ") = " + r2(vfy))
+    proc.append("vfy=g*t = " + GS + "(" + r6(t) + ") = " + r2(vfy))
     proc.append("vf (resultant velocity upon impact) = raiz(vx^2+vfy^2) = raiz(" + rp(v0) + "^2+" + r6(vfy) + "^2) = " + r2(vf) + " m/s")
     proc.append("ang (angle below the horizontal) = atan(vfy/vx) = " + r2(angc, 2) + " degrees")
     sep()
@@ -4655,7 +4708,7 @@ def proy_horizontal():
     print("Horizontal acceleration:")
     di("ax = 0 m/s2 (nada la empuja en x)")
     print("Vertical acceleration:")
-    di("ay = -9.81 m/s2 (g, downward)")
+    di("ay = -" + GS + " m/s2 (g, downward)")
     print("FALL:")
     print("Height:")
     di("h  =", r2(h, 3), "m")
@@ -4673,7 +4726,7 @@ def proy_horizontal():
     print("vf =", r2(vf, 3), "m/s")
     di("  at", r2(angc, 2), "degrees below the horizontal")
     print("Acceleration (the whole time):")
-    di("ax = 0, ay = -9.81 m/s2")
+    di("ax = 0, ay = -" + GS + " m/s2")
     proy_mas(v0, h, t)
 
 def fraccion(msg):
@@ -4730,7 +4783,7 @@ def proy_mas(v0, h, tc):
                 print("d va de 0 a h =", r2(h), "m")
                 continue
             t = sqrt(2 * d / G)
-            proc.append("t=raiz(2d/g) = raiz(2(" + r6(d) + ")/9.81) = " + r2(t))
+            proc.append("t=raiz(2d/g) = raiz(2(" + r6(d) + ")/" + GS + ") = " + r2(t))
         else:
             if v0 == 0:
                 print("v0 = 0: no avanza (cae vertical)")
@@ -4749,9 +4802,9 @@ def proy_mas(v0, h, tc):
         if op != "4":
             proc.append("x (horizontal displacement) = v0*t = " + r2(v0) + "(" + r6(t) + ") = " + r2(x) + " m")
         if op in ("1", "4"):
-            proc.append("bajo=.5gt^2 = 4.905(" + r6(t) + ")^2 = " + r2(dy))
+            proc.append("bajo=.5gt^2 = " + GHS + "(" + r6(t) + ")^2 = " + r2(dy))
         proc.append("vx (horizontal velocity) = v0 = " + r2(v0) + " m/s (no cambia)")
-        proc.append("vy=g*t = 9.81(" + r6(t) + ") = " + r2(vy))
+        proc.append("vy=g*t = " + GS + "(" + r6(t) + ") = " + r2(vy))
         proc.append("v (resultant velocity) = raiz(vx^2+vy^2) = raiz(" + rp(v0) + "^2+" + r6(vy) + "^2) = " + r2(v) + " m/s")
         proc_print(proc)
         sep()
@@ -4769,7 +4822,7 @@ def proy_mas(v0, h, tc):
         print("vx =", r2(v0), "m/s (no cambia)")
         di("vy =", "-" + r2(vy), "m/s (downward)")
         print("Acceleration:")
-        di("ax = 0, ay = -9.81 m/s2 (no cambia)")
+        di("ax = 0, ay = -" + GS + " m/s2 (no cambia)")
         print("Resultant velocity:")
         print("|v| =", r2(v), "m/s")
         di("  at", r2(ang, 2), "degrees below the horizontal")
@@ -4787,10 +4840,10 @@ def horizontal():
         d = input("> ")
         if d == "2":
             N = m * (G - a)
-            di("PROCEDIMIENTO:  N = m(g - a) = " + r2(m) + "(9.81-" + rp(a) + ")")
+            di("PROCEDIMIENTO:  N = m(g - a) = " + r2(m) + "(" + GS + "-" + rp(a) + ")")
         else:
             N = m * (G + a)
-            di("PROCEDIMIENTO:  N = m(g + a) = " + r2(m) + "(9.81+" + rp(a) + ")")
+            di("PROCEDIMIENTO:  N = m(g + a) = " + r2(m) + "(" + GS + "+" + rp(a) + ")")
         di("real weight mg =", r2(m * G, 3), "N")
         di("N (what the scale reads) =", r2(N, 3), "N")
         if abs(a) < 0.0001:
@@ -4807,7 +4860,7 @@ def pedir_masa():
     if r == "2":
         W = num("W weight (N): ")
         m = W / G
-        print("  m = W/g = " + r6(W) + "/9.81 = " + r2(m) + " kg")
+        print("  m = W/g = " + r6(W) + "/" + GS + " = " + r2(m) + " kg")
         return m
     return num("m mass (kg): ")
 
@@ -4865,7 +4918,7 @@ def piso_caja():
         ac = num("a acceleration (m/s2, 0 si velocidad constante): ")
     dcl_piso(empuja, True)
     print("PROCEDIMIENTO:")
-    di("  W (weight) = mg = " + r6(m) + "(9.81) = " + r2(W) + " N")
+    di("  W (weight) = mg = " + r6(m) + "(" + GS + ") = " + r2(W) + " N")
     if q == "3":
         den = cos(radians(a_)) - sg * mu * sin(radians(a_))
         if den <= 0:
@@ -5043,7 +5096,7 @@ def pedir_peso():
     if r == "2":
         m = num("m mass (kg): ")
         W = m * G
-        print("  W = mg = " + r6(m) + "(9.81) = " + r2(W) + " N")
+        print("  W = mg = " + r6(m) + "(" + GS + ") = " + r2(W) + " N")
         return W
     return num("W weight of the object (N): ")
 
@@ -5101,7 +5154,7 @@ def eq_cuerda_horizontal():
         di("  T (tension in the rope) = F/sin(" + r6(th) + ") = " + r6(F) + "/sin(" + r6(th) + ") = " + r2(T) + " N")
         di("  Sum Fy = 0: T*cos(" + r6(th) + ") - W = 0")
         di("  W (weight) = T*cos(" + r6(th) + ") = " + r6(T) + "cos(" + r6(th) + ") = " + r2(W) + " N")
-        di("  m (mass) = W/g = " + r6(W) + "/9.81 = " + r2(W / G) + " kg")
+        di("  m (mass) = W/g = " + r6(W) + "/" + GS + " = " + r2(W / G) + " kg")
     else:
         T = W / cos(radians(th))
         F = T * sin(radians(th))
@@ -5170,7 +5223,7 @@ def dcl_rampa(conF, sube):
 
 def pasos_peso(m, W, th, Fwx, Fwy):
     print("PROCEDIMIENTO:")
-    di("  W (weight) = mg = " + r6(m) + "(9.81) = " + r2(W) + " N")
+    di("  W (weight) = mg = " + r6(m) + "(" + GS + ") = " + r2(W) + " N")
     di("  Fwx (weight along the ramp) = W*sin(" + r6(th) + ") = " + r6(W) + "sin(" + r6(th) + ") = " + r2(Fwx) + " N")
     di("  Fwy (weight into the ramp) = W*cos(" + r6(th) + ") = " + r6(W) + "cos(" + r6(th) + ") = " + r2(Fwy) + " N")
 
@@ -5348,8 +5401,8 @@ def rampa_mov(a, mu):
         if mu is not None and mu > 0:
             d = vf * vf / (2 * mu * G)
             print("PROCEDIMIENTO (sigue en piso, mismo mu):")
-            di("  a (acceleration) = -mu*g = -" + r6(mu) + "(9.81) = " + r2(-mu * G) + " m/s2")
-            di("  d (distance) = vf^2/(2*mu*g) = " + r6(vf) + "^2/(2(" + r6(mu) + ")(9.81)) = " + r2(d) + " m")
+            di("  a (acceleration) = -mu*g = -" + r6(mu) + "(" + GS + ") = " + r2(-mu * G) + " m/s2")
+            di("  d (distance) = vf^2/(2*mu*g) = " + r6(vf) + "^2/(2(" + r6(mu) + ")(" + GS + ")) = " + r2(d) + " m")
             print("Distance on the floor before stopping:")
             di("d =", r2(d, 3), "m")
     if t is not None:
@@ -5398,13 +5451,26 @@ def poleas():
 def energia():
     tip("sin tiempo en el problema -> energia es el camino")
     print("1) v = raiz(2gh)")
-    print("2) rampa con friccion")
+    print("2) rampa con friccion (f, largo)")
     print("3) energia perdida (Em0 vs Emf)")
-    op = input("> ")
+    print("4) pista SIN friccion (A, B, C)")
+    print("5) pista CON friccion f (A, B, C)")
+    print("6) rampa + piso con mu: d al parar")
+    print("7) K, U y Em de un punto")
+    op = input("> ").strip()
+    if op == "4" or op == "5":
+        en_puntos(op == "5")
+        return
+    if op == "6":
+        en_rampa_piso()
+        return
+    if op == "7":
+        en_punto()
+        return
     if op == "1":
         h = num("h height (m): ")
         print("PROCEDIMIENTO:  U=K -> mgh=.5mv^2")
-        di("  v=raiz(2gh) = raiz(19.62(" + r2(h) + "))")
+        di("  v=raiz(2gh) = raiz(" + G2S + "(" + r2(h) + "))")
         di("v =", r2(sqrt(2 * G * h), 3), "m/s (velocity at the bottom)")
     elif op == "2":
         tip("friccion cobra el LARGO de rampa, no la altura")
@@ -5420,12 +5486,172 @@ def energia():
         e0 = m * G * h
         ef = 0.5 * m * v * v
         print("PROCEDIMIENTO:")
-        di("  Em0=mgh = (" + r2(m) + ")(9.81)(" + r2(h) + ")")
+        di("  Em0=mgh = (" + r2(m) + ")(" + GS + ")(" + r2(h) + ")")
         di("  Emf=.5mv^2 = .5(" + r2(m) + ")(" + r2(v) + ")^2")
         di("  Ff*d = Em0-Emf")
         di("Em0 =", r2(e0, 2), "J (initial mechanical energy)")
         di("Emf =", r2(ef, 2), "J (final mechanical energy)")
         di("lost Ff*d =", r2(e0 - ef, 2), "J (energy lost to friction)")
+
+def en_puntos(con_f):
+    # pista con puntos A, B, C...: Em se conserva, o cada tramo pierde
+    # f*d por la friccion
+    if con_f:
+        tip("Em B = Em A - f*d  (d del tramo)")
+    else:
+        tip("sin friccion Em es igual en todos")
+    m = num("m mass (kg): ")
+    hA = num("hA height at point A (m): ")
+    vA = dato("vA velocity at A (m/s, enter = 0 si la sueltan): ")
+    if vA is None:
+        vA = 0.0
+    f = num("f friction force (N): ") if con_f else 0.0
+    n = int(num("cuantos puntos despues de A? "))
+    KA = 0.5 * m * vA * vA
+    UA = m * G * hA
+    E = KA + UA
+    print("PROCEDIMIENTO:")
+    di("  KA (kinetic energy at A) = .5mv^2 = .5(" + r6(m) + ")" + "(" + r6(vA) + ")^2 = " + r2(KA) + " J")
+    di("  UA (potential energy at A) = mgh = " + r6(m) + "(" + GS + ")(" + r6(hA) + ") = " + r2(UA) + " J")
+    di("  EmA (mechanical energy at A) = KA + UA = " + r6(KA) + "+" + r6(UA) + " = " + r2(E) + " J")
+    prev = "A"
+    for i in range(min(n, 8)):
+        P = "BCDEFGHI"[i]
+        if con_f:
+            d = num("d distance " + prev + " to " + P + " (m): ")
+            Wf = -f * d
+            di("  Wf (work done by friction " + prev + " to " + P + ") = -f*d = -" + r6(f) + "(" + r6(d) + ") = " + r2(Wf) + " J")
+            di("  Em" + P + " (mechanical energy at " + P + ") = Em" + prev + " + Wf = " + r6(E) + "+" + rp(Wf) + " = " + r2(E + Wf) + " J")
+            E = E + Wf
+        else:
+            print("  Em" + P + " = EmA = " + r2(E) + " J (se conserva)")
+        h = dato("h" + P + " height at " + P + " (m, enter si no la dan): ")
+        v = None
+        if h is None:
+            v = dato("v" + P + " velocity at " + P + " (m/s, enter si no la dan): ")
+        if h is None and v is None:
+            sep()
+            print("Mechanical energy at " + P + ":")
+            di("Em" + P + " =", r2(E, 3), "J")
+            if E >= 0:
+                print("si se detiene en " + P + " (v = 0):")
+                print("  h = Em/(mg) = " + r6(E) + "/(" + r6(m) + "(" + GS + "))")
+                di("h" + P + " =", r2(E / (m * G), 3), "m (height)")
+            prev = P
+            continue
+        if h is not None:
+            U = m * G * h
+            K = E - U
+            di("  U" + P + " (potential energy at " + P + ") = mgh = " + r6(m) + "(" + GS + ")(" + r6(h) + ") = " + r2(U) + " J")
+            if K < -1e-9:
+                print("No llega a " + P + ": le falta")
+                print("energia (Em " + r2(E) + " < U " + r2(U) + ")")
+                return
+            K = max(K, 0.0)
+            v = sqrt(2 * K / m)
+            di("  K" + P + " (kinetic energy at " + P + ") = Em - U = " + r6(E) + "-" + r6(U) + " = " + r2(K) + " J")
+            di("  v" + P + " (velocity at " + P + ") = raiz(2K/m) = raiz(2(" + r6(K) + ")/" + r6(m) + ") = " + r2(v) + " m/s")
+        else:
+            K = 0.5 * m * v * v
+            U = E - K
+            h = U / (m * G)
+            di("  K" + P + " (kinetic energy at " + P + ") = .5mv^2 = .5(" + r6(m) + ")(" + r6(v) + ")^2 = " + r2(K) + " J")
+            di("  h" + P + " (height at " + P + ") = (Em - K)/(mg) = (" + r6(E) + "-" + r6(K) + ")/(" + r6(m) + "(" + GS + ")) = " + r2(h) + " m")
+        sep()
+        print("Velocity at point " + P + ":")
+        di("v" + P + " =", r2(v, 3), "m/s")
+        print("Height at point " + P + ":")
+        di("h" + P + " =", r2(h, 3), "m")
+        print("Kinetic / potential energy at " + P + ":")
+        di("K" + P + " =", r2(K, 3), "J   U" + P + " =", r2(m * G * h, 3), "J")
+        print("Mechanical energy at " + P + ":")
+        di("Em" + P + " =", r2(E, 3), "J")
+        prev = P
+
+def en_rampa_piso():
+    # baja la rampa con friccion y sigue en el piso hasta parar
+    tip("rampa: Wf = mu*mg*cos(ang)*L, L = h/sin")
+    m = num("m mass (kg): ")
+    h = num("h height of the ramp (m): ")
+    th = num("ramp angle with the horizontal (degrees): ")
+    mu1 = num("mu on the ramp (0 si no hay): ")
+    mu2 = dato("mu on the floor (enter = el mismo): ")
+    if mu2 is None:
+        mu2 = mu1
+    v0 = dato("v0 initial velocity (m/s, enter = 0 si la sueltan): ")
+    if v0 is None:
+        v0 = 0.0
+    s_ = sin(radians(th))
+    if s_ <= 0:
+        print("el angulo debe estar entre 0 y 90")
+        return
+    L = h / s_
+    W = m * G
+    N1 = W * cos(radians(th))
+    f1 = mu1 * N1
+    Wf1 = -f1 * L
+    E0 = 0.5 * m * v0 * v0 + W * h
+    K = E0 + Wf1
+    print("PROCEDIMIENTO:")
+    di("  L (length of the ramp) = h/sin(" + r6(th) + ") = " + r6(h) + "/sin(" + r6(th) + ") = " + r2(L) + " m")
+    di("  N (normal force on the ramp) = mg*cos(" + r6(th) + ") = " + r6(W) + "cos(" + r6(th) + ") = " + r2(N1) + " N")
+    di("  f (friction force on the ramp) = mu*N = " + r6(mu1) + "(" + r6(N1) + ") = " + r2(f1) + " N")
+    di("  Wf (work done by friction on the ramp) = -f*L = -" + r6(f1) + "(" + r6(L) + ") = " + r2(Wf1) + " J")
+    if v0 != 0:
+        di("  Em0 (initial mechanical energy) = .5mv0^2 + mgh = " + r2(E0) + " J")
+    else:
+        di("  Em0 (initial mechanical energy) = mgh = " + r6(m) + "(" + GS + ")(" + r6(h) + ") = " + r2(E0) + " J")
+    if v0 == 0 and mu1 >= tan(radians(th)):
+        print("Ni arranca: mu >= tan(ang) = " + r2(tan(radians(th)), 4))
+        return
+    if K <= 0:
+        print("La friccion lo para en la rampa:")
+        print("no llega al piso")
+        return
+    vb = sqrt(2 * K / m)
+    di("  K (kinetic energy at the bottom) = Em0 + Wf = " + r6(E0) + "+" + rp(Wf1) + " = " + r2(K) + " J")
+    di("  v (velocity at the bottom) = raiz(2K/m) = raiz(2(" + r6(K) + ")/" + r6(m) + ") = " + r2(vb) + " m/s")
+    sep()
+    print("Velocity at the bottom of the ramp:")
+    di("v =", r2(vb, 3), "m/s")
+    print("Work done by friction on the ramp:")
+    di("Wf =", r2(Wf1, 3), "J")
+    if mu2 <= 0:
+        print("Sin friccion en el piso no se para")
+        return
+    f2 = mu2 * W
+    d = K / f2
+    print("PROCEDIMIENTO (piso):")
+    di("  N (normal force on the floor) = mg = " + r2(W) + " N")
+    di("  f (friction force on the floor) = mu*N = " + r6(mu2) + "(" + r6(W) + ") = " + r2(f2) + " N")
+    print("  K - f*d = 0  (se para: Kf = 0)")
+    di("  d (distance on the floor) = K/f = " + r6(K) + "/" + r6(f2) + " = " + r2(d) + " m")
+    if v0 == 0 and mu1 == mu2:
+        print("  (atajo: d = h/mu - h/tan(ang))")
+    sep()
+    print("Distance on the horizontal surface")
+    print("before stopping:")
+    di("d =", r2(d, 3), "m")
+    print("Work done by friction on the floor:")
+    di("Wf =", r2(-K, 3), "J")
+
+def en_punto():
+    m = num("m mass (kg): ")
+    v = num("v velocity (m/s): ")
+    h = num("h height (m): ")
+    K = 0.5 * m * v * v
+    U = m * G * h
+    print("PROCEDIMIENTO:")
+    di("  K (kinetic energy) = .5mv^2 = .5(" + r6(m) + ")(" + r6(v) + ")^2 = " + r2(K) + " J")
+    di("  U (potential energy) = mgh = " + r6(m) + "(" + GS + ")(" + r6(h) + ") = " + r2(U) + " J")
+    di("  Em (mechanical energy) = K + U = " + r6(K) + "+" + r6(U) + " = " + r2(K + U) + " J")
+    sep()
+    print("Kinetic energy:")
+    di("K =", r2(K, 3), "J")
+    print("Potential energy:")
+    di("U =", r2(U, 3), "J")
+    print("Mechanical energy:")
+    di("Em =", r2(K + U, 3), "J")
 
 # ---------- 11. CONVERSIONES ----------
 PRE = {"E": 1e18, "P": 1e15, "T": 1e12, "G": 1e9,
@@ -5718,7 +5944,15 @@ def trabajo():
     print("2) W neto por teorema (Kf - Ki)")
     print("3) W contra la gravedad (subir masa)")
     print("4) potencia (W y t, o F y v)")
-    op = input("> ")
+    print("5) caja en el PISO: W de c/fuerza")
+    print("6) caja en RAMPA: W de c/fuerza")
+    op = input("> ").strip()
+    if op == "5":
+        trabajo_piso()
+        return
+    if op == "6":
+        trabajo_rampa()
+        return
     if op == "1":
         F = num("F force (N): ")
         d = num("d distance (m): ")
@@ -5748,7 +5982,7 @@ def trabajo():
         m = num("m mass (kg): ")
         h = num("h height (m): ")
         print("PROCEDIMIENTO:  W = mgh (contra la gravedad)")
-        di("  W = " + r2(m) + "(9.81)(" + r2(h) + ")")
+        di("  W = " + r2(m) + "(" + GS + ")(" + r2(h) + ")")
         di("W =", r2(m * G * h, 3), "J (= potential energy gained)")
         tip("la gravedad hace -mgh; el camino no importa, solo h")
     elif op == "4":
@@ -5770,6 +6004,183 @@ def trabajo():
             print("P =", r2(P, 3), "W (power)")
             di("  =", r2(P / 745.7, 4), "hp")
 
+def pedir_mu_f():
+    # (mu, None) si dan mu; (None, f) si dan la fuerza de friccion
+    print("friccion: 1) me dan mu  2) me dan f")
+    print("          3) no hay friccion")
+    fk = input("> ").strip()
+    if fk == "2":
+        return None, num("f friction force (N): ")
+    if fk == "3":
+        return 0.0, None
+    return num("mu k kinetic friction coefficient: "), None
+
+def w_vf(m, Wn):
+    # teorema trabajo-energia: Wnet = Kf - Ki
+    v0 = dato("v0 initial velocity (m/s, enter si no piden vf): ")
+    if v0 is None:
+        return
+    v2 = v0 * v0 + 2 * Wn / m
+    print("PROCEDIMIENTO:  Wnet = .5mvf^2 - .5mv0^2")
+    if v2 < 0:
+        print("vf^2 < 0: se frena antes de esa d")
+        return
+    vf = sqrt(v2)
+    di("  vf (final velocity) = raiz(v0^2 + 2Wnet/m) = raiz(" + rp(v0) + "^2+2(" + r6(Wn) + ")/" + r6(m) + ") = " + r2(vf) + " m/s")
+    print("Final velocity (work-energy):")
+    di("vf =", r2(vf, 3), "m/s")
+
+def trabajo_piso():
+    tip("W de N y del peso = 0 (van a 90)")
+    m = pedir_masa()
+    W = m * G
+    print("1) F jala (angulo ARRIBA de la horizontal)")
+    print("2) F empuja (angulo ABAJO de la horizontal)")
+    empuja = input("> ").strip() == "2"
+    F = num("F applied force (N): ")
+    a_ = num("angle of F with the horizontal (degrees, 0 si horizontal): ")
+    mu, fdada = pedir_mu_f()
+    d = num("d distance (m): ")
+    Fx = F * cos(radians(a_))
+    Fy = F * sin(radians(a_))
+    N = W + Fy if empuja else W - Fy
+    dcl_piso(empuja, True)
+    print("PROCEDIMIENTO:")
+    di("  W (weight) = mg = " + r6(m) + "(" + GS + ") = " + r2(W) + " N")
+    if a_ != 0:
+        di("  Fx (horizontal part of F) = F*cos(" + r6(a_) + ") = " + r6(F) + "cos(" + r6(a_) + ") = " + r2(Fx) + " N")
+        di("  Fy (vertical part of F) = F*sin(" + r6(a_) + ") = " + r6(F) + "sin(" + r6(a_) + ") = " + r2(Fy) + " N")
+        print("  Sum Fy = 0:  N " + ("- Fy" if empuja else "+ Fy") + " - W = 0")
+        di("  N (normal force) = W " + ("+" if empuja else "-") + " Fy = " + r6(W) + ("+" if empuja else "-") + r6(Fy) + " = " + r2(N) + " N")
+    else:
+        di("  N (normal force) = W = " + r2(N) + " N")
+    if N < 0:
+        print("Ojo: N < 0: F levanta la caja")
+        return
+    if fdada is None:
+        f = mu * N
+        if mu:
+            di("  f (friction force) = mu*N = " + r6(mu) + "(" + r6(N) + ") = " + r2(f) + " N")
+    else:
+        f = fdada
+    WF = Fx * d
+    Wf = -f * d
+    Wn = WF + Wf
+    di("  WF (work done by the applied force) = F*d*cos(" + r6(a_) + ") = " + r6(F) + "(" + r6(d) + ")cos(" + r6(a_) + ") = " + r2(WF) + " J")
+    if f:
+        di("  Wf (work done by friction) = f*d*cos(180) = -f*d = -" + r6(f) + "(" + r6(d) + ") = " + r2(Wf) + " J")
+    print("  W de N y del peso = 0 (cos 90 = 0)")
+    di("  Wnet (net work) = WF + Wf = " + r6(WF) + "+" + rp(Wf) + " = " + r2(Wn) + " J")
+    sep()
+    print("Work done by the applied force:")
+    di("WF =", r2(WF, 3), "J")
+    print("Work done by the friction force:")
+    di("Wf =", r2(Wf, 3), "J")
+    print("Work done by the weight and N:")
+    di("0 J (perpendicular al movimiento)")
+    print("Net work done on the box:")
+    di("Wnet =", r2(Wn, 3), "J")
+    print("At constant velocity (Kf = Ki):")
+    di("Wnet = 0 J  (WF = -Wf)")
+    if fdada is None and mu > 0:
+        den = cos(radians(a_)) + (-mu if empuja else mu) * sin(radians(a_))
+        if den > 0:
+            Fc = mu * W / den
+            print("PROCEDIMIENTO (velocidad constante):")
+            print("  Sum Fx = 0: F*cos(ang) = mu*N")
+            di("  F (force for constant velocity) = mu*W/(cos(" + r6(a_) + ")" + ("-" if empuja else "+") + "mu*sin(" + r6(a_) + ")) = " + r6(mu * W) + "/" + r6(den) + " = " + r2(Fc) + " N")
+            WFc = Fc * cos(radians(a_)) * d
+            di("  WF (work done by F) = F*cos(" + r6(a_) + ")*d = " + r2(WFc) + " J")
+            di("  Wf (work done by friction) = -WF = " + r2(-WFc) + " J")
+    w_vf(m, Wn)
+
+def trabajo_rampa():
+    tip("Wg = -mgh subiendo; N no hace W")
+    th = num("ramp angle with the horizontal (degrees): ")
+    m = pedir_masa()
+    W = m * G
+    print("el cuerpo: 1) sube  2) baja")
+    sube = input("> ").strip() != "2"
+    print("hay fuerza aplicada F? 1) si  2) no")
+    conF = input("> ").strip() != "2"
+    F = 0.0
+    phi = 0.0
+    sF = 1.0      # +1: F apunta rampa arriba
+    sN = 1.0      # +1: F se separa de la rampa (alivia N)
+    if conF:
+        F = num("F applied force (N): ")
+        print("F apunta: 1) rampa ARRIBA  2) rampa ABAJO")
+        sF = -1.0 if input("> ").strip() == "2" else 1.0
+        phi = num("angle of F with the ramp (degrees, 0 si paralela): ")
+        if phi != 0:
+            print("F: 1) se separa de la rampa (jala)")
+            print("   2) aprieta contra la rampa (empuja)")
+            sN = -1.0 if input("> ").strip() == "2" else 1.0
+    mu, fdada = pedir_mu_f()
+    print("te dan: 1) d, lo que recorre en la rampa")
+    print("        2) h, la altura (d = h/sin)")
+    if input("> ").strip() == "2":
+        h = num("h height (m): ")
+        d = h / sin(radians(th))
+        dada_h = True
+    else:
+        d = num("d distance along the ramp (m): ")
+        h = d * sin(radians(th))
+        dada_h = False
+    dirm = 1.0 if sube else -1.0
+    Fwy = W * cos(radians(th))
+    Fpar = F * cos(radians(phi))
+    Fper = F * sin(radians(phi))
+    N = Fwy - sN * Fper
+    print("PROCEDIMIENTO:")
+    di("  W (weight) = mg = " + r6(m) + "(" + GS + ") = " + r2(W) + " N")
+    if dada_h:
+        di("  d (distance along the ramp) = h/sin(" + r6(th) + ") = " + r6(h) + "/sin(" + r6(th) + ") = " + r2(d) + " m")
+    else:
+        di("  h (height) = d*sin(" + r6(th) + ") = " + r6(d) + "sin(" + r6(th) + ") = " + r2(h) + " m")
+    di("  Fwy (weight into the ramp) = W*cos(" + r6(th) + ") = " + r6(W) + "cos(" + r6(th) + ") = " + r2(Fwy) + " N")
+    if conF and phi != 0:
+        di("  Fpar (F along the ramp) = F*cos(" + r6(phi) + ") = " + r6(F) + "cos(" + r6(phi) + ") = " + r2(Fpar) + " N")
+        di("  Fper (F perpendicular) = F*sin(" + r6(phi) + ") = " + r6(F) + "sin(" + r6(phi) + ") = " + r2(Fper) + " N")
+        print("  Sum Fy = 0:  N " + ("+" if sN > 0 else "-") + " Fper - Fwy = 0")
+        di("  N (normal force) = Fwy " + ("-" if sN > 0 else "+") + " Fper = " + r6(Fwy) + ("-" if sN > 0 else "+") + r6(Fper) + " = " + r2(N) + " N")
+    else:
+        di("  N (normal force) = Fwy = " + r2(N) + " N")
+    if N < 0:
+        print("Ojo: N < 0: F lo despega de la rampa")
+        return
+    if fdada is None:
+        f = mu * N
+        if mu:
+            di("  f (friction force) = mu*N = " + r6(mu) + "(" + r6(N) + ") = " + r2(f) + " N")
+    else:
+        f = fdada
+    WF = sF * dirm * Fpar * d
+    Wf = -f * d
+    Wg = -dirm * W * h
+    Wn = WF + Wf + Wg
+    if conF:
+        sg = "" if sF * dirm > 0 else "-"
+        di("  WF (work done by the applied force) = " + sg + "F*cos(" + r6(phi) + ")*d = " + sg + r6(Fpar) + "(" + r6(d) + ") = " + r2(WF) + " J")
+    if f:
+        di("  Wf (work done by friction) = -f*d = -" + r6(f) + "(" + r6(d) + ") = " + r2(Wf) + " J")
+    di("  Wg (work done by gravity) = " + ("-" if sube else "") + "mgh = " + ("-" if sube else "") + r6(W) + "(" + r6(h) + ") = " + r2(Wg) + " J")
+    print("  W de N = 0 (cos 90 = 0)")
+    di("  Wnet (net work) = WF + Wf + Wg = " + r6(WF) + "+" + rp(Wf) + "+" + rp(Wg) + " = " + r2(Wn) + " J")
+    sep()
+    if conF:
+        print("Work done by the applied force:")
+        di("WF =", r2(WF, 3), "J")
+    print("Work done by the friction force:")
+    di("Wf =", r2(Wf, 3), "J")
+    print("Work done by gravity (weight):")
+    di("Wg =", r2(Wg, 3), "J")
+    print("Work done by the normal force:")
+    di("WN = 0 J")
+    print("Net work:")
+    di("Wnet =", r2(Wn, 3), "J")
+    w_vf(m, Wn)
+
 # ---------- MENU PRINCIPAL ----------
 ops = [("Unidades", conversiones),
        ("Vectores", vectores),
@@ -5785,19 +6196,24 @@ ops = [("Unidades", conversiones),
        ("Poleas", poleas),
        ("Energia", energia),
        ("Trabajo/Potencia", trabajo),
-       ("Equilibrio", equilibrio)]
+       ("Equilibrio", equilibrio),
+       ("g", cambia_g)]
+
+def nom_op(i):
+    # la opcion de g muestra el valor que se esta usando
+    return "g=" + GS if ops[i][0] == "g" else ops[i][0]
 
 def fisica():
-    print(">>> FISICA v9.1")
+    print(">>> FISICA v10  (g = " + GS + ")")
     while True:
         sep()
         print("FISICA - menu principal")
         mit = (len(ops) + 1) // 2
         for i in range(mit):
-            izq = str(i + 1) + ")" + ops[i][0]
+            izq = str(i + 1) + ")" + nom_op(i)
             j = i + mit
             if j < len(ops):
-                der = str(j + 1) + ")" + ops[j][0]
+                der = str(j + 1) + ")" + nom_op(j)
             else:
                 der = ""
             print(izq + " " * (16 - len(izq)) + der)
