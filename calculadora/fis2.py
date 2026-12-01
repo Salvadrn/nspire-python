@@ -42,7 +42,8 @@ def cambia_g():
     else:
         print("no cambie nada: escribe 1, 2 o 3")
         return
-    print("listo: g = " + GS + " m/s2 en todo")
+    print("listo: g = " + GS + " m/s2 en ESTE")
+    print("programa (cada uno tiene su g)")
 
 class AlMenu(Exception):
     # 'q' en cualquier dato: regresa al menu principal
@@ -74,26 +75,36 @@ def cuenta(s):
     except Exception:
         raise ValueError("no es numero")
 
-def comas(s):
-    # '1,200' y '89,000,000' = miles (asi escribe la maestra); '20,5' y
-    # '0,005' = decimal; con punto y coma ('1,234.5') la coma es de miles
-    if "," not in s:
-        return s
-    for tk in ("x10", "X10", "*10", "e", "E"):
-        k = s.find(tk)
-        if k > 0 and "," not in s[k:]:
-            return comas(s[:k]) + s[k:]
-    if "." in s:
-        return s.replace(",", "")
-    p = s.lstrip("+-").split(",")
+def coma1(t):
+    # un solo numero: '1,200' y '89,000,000' = miles (asi escribe la
+    # maestra); '20,5' y '0,005' = decimal; '1,234.5': la coma es de miles
+    if "," not in t:
+        return t
+    if "." in t:
+        return t.replace(",", "")
+    p = t.split(",")
     if p[0].isdigit() and p[0][0] != "0" and len(p[0]) <= 3:
         miles = True
         for q in p[1:]:
             if len(q) != 3 or not q.isdigit():
                 miles = False
         if miles:
-            return s.replace(",", "")
-    return s.replace(",", ".")
+            return t.replace(",", "")
+    return t.replace(",", ".")
+
+def comas(s):
+    # cada numero de una cuenta por separado: 1,200/100 = 12
+    if "," not in s:
+        return s
+    out = ""
+    t = ""
+    for ch in s:
+        if ch in "0123456789.,":
+            t = t + ch
+        else:
+            out = out + coma1(t) + ch
+            t = ""
+    return out + coma1(t)
 
 def nval(s):
     # acepta 3e-5, 3x10^-5, 4*10^8, 10^-3, 20 grados (con el simbolo de
@@ -186,10 +197,10 @@ def dato(msg):
             print("numero no valido (vale: 20, -3.5, 3e-5)")
             print("q = regresar al menu")
 
-def elige(n, d="", cero=False):
-    # opcion de un submenu: 1..n (y 0 si cero). Enter regresa d (None = no
-    # hay opcion por omision: vuelve a preguntar); q = menu; cualquier otra
-    # cosa (0.10, km, abc) NO se toma como opcion: se vuelve a pedir
+def elige(n, d=None, cero=False):
+    # opcion de un submenu: 1..n (y 0 si cero). Enter vuelve a preguntar,
+    # salvo donde el menu dice '(enter)' (ahi se pasa d=""); q = menu;
+    # cualquier otra cosa (0.10, km, abc) NO se toma como opcion
     while True:
         r = input("> ").strip()
         if es_salir(r):
@@ -210,7 +221,7 @@ def tip(t):
 def r2(x, n=3):
     # n decimales sin colas tipo 78.43000000000001 de MicroPython; el
     # empujoncito redondea .xxx5 hacia arriba, como la calculadora
-    if x == x and 1e-9 < abs(x) < 0.01 and n >= 3:
+    if x == x and 1e-6 < abs(x) < 0.01 and n >= 3:
         t = "%.3g" % x
         if "e" in t:
             m, e = t.split("e")
@@ -406,6 +417,7 @@ def en_fd(L, d):
     if not d:
         print("falta d: f = |Wf|/d")
         return None
+    d = abs(d)
     f = L / d
     di("  f (average friction force) = |Wf|/d = " + r6(L) + "/" + r6(d) + " = " + r2(f) + " N")
     print("Average friction force:")
@@ -441,6 +453,7 @@ def en_perdida():
 def en_frenado():
     # piso horizontal con friccion, por energia: Ki = Kf + |Ff*d|
     tip("enter = no la dan / es la incognita")
+    print("(km/h: escribe 72/3.6)")
     m = dato("m mass (kg, enter = no la dan): ")
     v0 = num("v0 initial velocity (m/s): ")
     d = dato("d distance (m, enter = incognita): ")
@@ -602,7 +615,8 @@ def en_puntos(con_f):
         tip("EmA = EmB + |Ff*d|  (d del tramo)")
     else:
         tip("sin friccion Em es igual en todos")
-    m = num("m mass (kg): ")
+    print("(cm: 800/100  g: 250/1000  km/h: /3.6)")
+    m = pos("m mass (kg): ")
     hA = num("hA height at point A (m): ")
     vA = dato("vA velocity at A (m/s, enter = 0 si la sueltan): ")
     if vA is None:
@@ -1057,7 +1071,7 @@ def tr_suma():
     while k < 10:
         print("W" + str(k) + ": 1) F*d*cos  2) subir (mgh)")
         print("    3) ya lo tengo  enter) total")
-        r = elige(3)
+        r = elige(3, "")
         n = "W" + str(k) + " (work " + str(k) + ")"
         if r == "1":
             F = num("F force (N): ")
@@ -1181,6 +1195,8 @@ def tr_fuerzas(th, m, dirm, F, phi, sF, sN, mu, fd, d, h):
     Wf = -Ff * d
     Wg = -gx * Fw * h
     Wn = WF + Wf + Wg
+    if abs(Wn) < 1e-9 * max(1.0, abs(WF), abs(Wf), abs(Wg)):
+        Wn = 0.0
     an = phi if sF * dirm > 0 else 180 - phi
     p = "cos(" + r6(an) + ")"
     t = "WFext (work by Fext)"
@@ -1222,7 +1238,7 @@ def tr_fuerzas(th, m, dirm, F, phi, sF, sN, mu, fd, d, h):
         print("ver la F y los W a v constante?")
         print("1) si   2) no (enter)")
         Fc = None
-        if elige(2) == "1":
+        if elige(2, "") == "1":
             print("PROCEDIMIENTO (velocidad constante):")
             Fc = tr_fcv(ram, dirm, sF, sN, phi, mu, fd, Fwx, Fwy)
         if Fc is not None:
@@ -1341,7 +1357,7 @@ def trabajo_piso():
             a_ = num("angle of F with the horizontal (degrees, 0 si horizontal): ")
     mu, fd = pedir_mu_f(F is None)
     d = num("d distance (m): ")
-    dcl_piso(k == "2", F != 0, a_ if F else None)
+    dcl_piso(k == "2", F != 0, a_ if k != "3" else None)
     print("PROCEDIMIENTO:")
     tr_fuerzas(0.0, m, 1.0, F, a_, 1.0, -1.0 if k == "2" else 1.0, mu, fd, d, 0.0)
 
