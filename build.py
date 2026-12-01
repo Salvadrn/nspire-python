@@ -307,11 +307,37 @@ def recorta(src, menus):
     return re.sub(r"\n{4,}", "\n\n\n", "\n".join(out))
 
 
+def nombres_sueltos(todo, nombre):
+    """Nombres globales que el programa usa y nadie define: al recortar
+    FISICA, una funcion que falte seria un NameError en pleno examen."""
+    arbol = ast.parse(todo)
+    defs = set(dir(builtins)) | set(dir(math))
+    for n in ast.walk(arbol):
+        if isinstance(n, (ast.FunctionDef, ast.ClassDef)):
+            defs.add(n.name)
+        elif isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store):
+            defs.add(n.id)
+        elif isinstance(n, ast.arg):
+            defs.add(n.arg)
+        elif isinstance(n, (ast.Import, ast.ImportFrom)):
+            for a in n.names:
+                defs.add((a.asname or a.name).split(".")[0])
+        elif isinstance(n, ast.ExceptHandler) and n.name:
+            defs.add(n.name)
+    return sorted(set(n.id for n in ast.walk(arbol)
+                      if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load)
+                      and n.id not in defs))
+
+
 def junta_parte(nombre, menus, desc):
     src = recorta(procesa("fisica"), menus)
     errores = revisa_micropython(nombre, src)
     todo = CABEZA.format(nombre=nombre, desc=desc, piezas="fisica.py") + \
         "\n\n" + src + ARRANQUE.format(fn="fisica")
+    faltan = nombres_sueltos(todo, nombre)
+    if faltan:
+        errores.append("{}: usa nombres que no quedaron en esta parte: {}".format(
+            nombre, ", ".join(faltan)))
     if len(todo) > MAX_PARTE:
         errores.append("{}: {} bytes, mas que la v9.1 ({}): la calc se puede"
                        " reiniciar; pasa un menu a otra parte".format(
