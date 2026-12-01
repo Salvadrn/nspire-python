@@ -32,12 +32,20 @@ def cambia_g():
     print("g ahora = " + GS + " m/s2")
     print("1) 9.81   2) 9.8   3) otra")
     r = input("> ").strip()
-    if r == "1":
+    if r == "1" or r == "9.81":
         pone_g(9.81)
-    elif r == "2":
+    elif r == "2" or r == "9.8":
         pone_g(9.8)
     elif r == "3":
-        pone_g(num("g (m/s2): "))
+        g = num("g (m/s2): ")
+        if not 1 <= g <= 30:
+            print("g va positiva, entre 1 y 30")
+            print("(el signo lo pone el programa)")
+            return
+        pone_g(g)
+    else:
+        print("no cambie nada: escribe 1, 2 o 3")
+        return
     print("listo: g = " + GS + " m/s2 en todo")
 
 class AlMenu(Exception):
@@ -75,6 +83,10 @@ def comas(s):
     # '0,005' = decimal; con punto y coma ('1,234.5') la coma es de miles
     if "," not in s:
         return s
+    for tk in ("x10", "X10", "*10", "e", "E"):
+        k = s.find(tk)
+        if k > 0 and "," not in s[k:]:
+            return comas(s[:k]) + s[k:]
     if "." in s:
         return s.replace(",", "")
     p = s.lstrip("+-").split(",")
@@ -136,7 +148,14 @@ def nval_calc(s):
     except ValueError:
         for c in (":", ">"):
             if c in s:
-                return nval(s.rsplit(c, 1)[1])
+                antes, r = s.rsplit(c, 1)
+                letra = False
+                cifra = False
+                for ch in antes:
+                    letra = letra or ch.isalpha()
+                    cifra = cifra or ch.isdigit()
+                if letra or not cifra:
+                    return nval(r)
         raise
 
 def num(msg):
@@ -149,6 +168,14 @@ def num(msg):
         except ValueError:
             print("numero no valido (vale: 20, -3.5, 3e-5)")
             print("q = regresar al menu")
+
+def pos(msg):
+    # un dato que debe ser > 0 (masa, peso): si no, lo vuelve a pedir
+    while True:
+        v = num(msg)
+        if v > 0:
+            return v
+        print("debe ser mayor que 0 (q = menu)")
 
 def dato(msg):
     while True:
@@ -163,6 +190,21 @@ def dato(msg):
             print("numero no valido (vale: 20, -3.5, 3e-5)")
             print("q = regresar al menu")
 
+def elige(n, d="", cero=False):
+    # opcion de un submenu: 1..n (y 0 si cero). Enter regresa d (None = no
+    # hay opcion por omision: vuelve a preguntar); q = menu; cualquier otra
+    # cosa (0.10, km, abc) NO se toma como opcion: se vuelve a pedir
+    while True:
+        r = input("> ").strip()
+        if es_salir(r):
+            raise AlMenu()
+        if r == "" and d is not None:
+            return d
+        if r.isdigit() and (1 <= int(r) <= n or (cero and r == "0")):
+            return r
+        print("opcion no valida: escribe " + ("0 a " if cero else "1 a ") + str(n))
+        print("(q = regresar al menu)")
+
 def sep():
     print("-" * 26)
 
@@ -172,6 +214,12 @@ def tip(t):
 def r2(x, n=3):
     # n decimales sin colas tipo 78.43000000000001 de MicroPython; el
     # empujoncito redondea .xxx5 hacia arriba, como la calculadora
+    if x == x and 1e-9 < abs(x) < 0.01 and n >= 3:
+        t = "%.3g" % x
+        if "e" in t:
+            m, e = t.split("e")
+            t = m + "x10^" + str(int(e))
+        return t
     if x == x and abs(x) < 1e12:
         x = round(x + (5e-10 if x > 0 else -5e-10), n)
     if x == 0:
@@ -400,6 +448,7 @@ def un_fac(u, f, w, g, e, sd):
 
 def un_atomo(t):
     # 'km' -> (factor SI, (L, M, T, otra), unidad SI) o None
+    t = UN_AL.get(t.lower(), t)
     if t not in UN_T and len(t) > 1 and t.lower() in UN_T:
         t = t.lower()
     if t in UN_T:
@@ -419,7 +468,7 @@ def un_atomo(t):
 
 def un_unid(s):
     # 'ft3/s' -> [(u, f, dim, exp, +1 arriba / -1 abajo, unidad SI)]
-    s = s.replace(" ", "").replace("^", "").replace("\u00b5", "u")
+    s = s.replace(" ", "").replace("**", "").replace("^", "").replace("\u00b5", "u")
     out = []
     sd = 1
     for parte in s.split("/")[:2]:
@@ -516,7 +565,9 @@ def un_pu(msg):
         a = un_lee(msg)
         if un_unid(a):
             return a
-        print("unidad no valida (q = menu)")
+        print("unidad no valida (q = menu). Vale:")
+        print("m km cm mm in ft yd mi g kg lb oz")
+        print("s min h L mL gal N J W, km/h, m2")
 
 def ang_rumbo(s):
     # angulo estandar (desde +x, antihorario) o None; acepta NE, N30E,
@@ -703,7 +754,7 @@ def ci_despl():
     print("1) tramos (N S E W, up, down)")
     print("2) arco de circulo (semicircle)")
     print("3) vueltas ida y vuelta (laps)")
-    op = input("> ").strip()
+    op = elige(3)
     if op == "2":
         d = num("d diameter of the circle (m): ")
         fr = fraccion("fraction of the circle (1/2, 1/4, 1): ")
@@ -718,7 +769,7 @@ def ci_despl():
         ci_r("Displacement", "x (displacement) = " + r2(L * k) + " m " + ("(at the far end)" if k else "(back at the start)"))
         return
     print("unidad: 1) m  2) km  3) mm")
-    un = {"2": "km", "3": "mm"}.get(input("> ").strip(), "m")
+    un = {"2": "km", "3": "mm"}.get(elige(3), "m")
     PAL = ("East", "West", "North", "South", "up", "down", "positive", "negative")
     print("dir: E W N S, U(up) D(down), + -")
     print("(enter en el leg = ya no hay)")
@@ -778,7 +829,7 @@ def ci_despl():
     if not t:
         return
     print("t en: 1) s  2) min  3) h")
-    q = input("> ").strip()
+    q = elige(3)
     km = un == "km"
     u = ci_u(km)
     tt = t * {"2": 60.0, "3": 3600.0}.get(q, 1.0) / (3600.0 if km else 1.0)
@@ -792,7 +843,7 @@ def ci_despl():
 def ci_tramos():
     tip("dame 2 de v, t, d; 45 min = 45/60 h")
     print("1) m, s, m/s    2) km, h, km/h")
-    km = input("> ").strip() == "2"
+    km = elige(2) == "2"
     u = ci_u(km)
     ds = []
     tt = []
@@ -927,7 +978,7 @@ def mru():
     print("4) average speed por tramos")
     print("5) v, x o t en km, h y km/h")
     print("6) dos moviles con a (UARM)")
-    op = input("> ").strip()
+    op = elige(6)
     if op == "3":
         return ci_despl()
     if op == "4":
@@ -999,6 +1050,7 @@ def mrua():
     t = dato("t time (s): ")
     x = dato("x distance (m): ")
     proc = []
+    tec = (v0, vf, a, t, x)
     if a and v0 and vf is not None and a * v0 > 0 and \
             abs(vf) < abs(v0) and vf * v0 >= 0:
         # la v baja pero la a se tecleo con el signo de v0: frena
@@ -1011,8 +1063,14 @@ def mrua():
         a = (F - f) / mm
         proc.append("f=mu*m*g = " + r2(mu) + "(" + r2(mm) + ")(" + GS + ") = " + r2(f) + " N")
         proc.append("a=(F-f)/m = (" + r2(F) + "-" + rp(f) + ")/" + rp(mm) + " = " + r2(a))
+        if a < 0 and not v0:
+            sep()
+            print("F = " + r2(F) + " N < friction f = " + r2(f) + " N:")
+            print("desde el reposo NO se mueve")
+            di("a = 0, vf = 0, x = 0")
+            return
         if a < 0:
-            proc.append("F no vence la friccion: revisa si arranca")
+            proc.append("F < f: va frenando")
     fric = False
     if F is None and mu > 0 and a is None:
         fric = True                   # la friccion va CONTRA la velocidad
@@ -1074,6 +1132,8 @@ def mrua():
                 proc.append("a=(vf^2-v0^2)/2x = (" + ci_p(vf) + "^2-" + ci_p(v0) + "^2)/(2(" + ci_f(x) + ")) = " + r2(a))
             elif v0 is not None and a is not None and x is not None and vf is None:
                 v2 = v0 * v0 + 2 * a * x
+                if abs(v2) < 1e-9 * (v0 * v0 + abs(2 * a * x) + 1):
+                    v2 = 0.0
                 if v2 < 0:
                     if v0 * a < 0:
                         print("No llega a x: se para antes,")
@@ -1111,6 +1171,8 @@ def mrua():
                 proc.append("v0=vf-a*t = " + ci_f(vf) + "-(" + ci_f(a) + ")(" + ci_f(t) + ") = " + r2(v0))
             elif vf is not None and a is not None and x is not None and v0 is None:
                 v2 = vf * vf - 2 * a * x
+                if abs(v2) < 1e-9 * (vf * vf + abs(2 * a * x) + 1):
+                    v2 = 0.0
                 if v2 < 0:
                     print("Imposible: v0^2 negativo, revisa datos")
                     return
@@ -1168,6 +1230,22 @@ def mrua():
             t > abs(v0) / (mu * G) * (1 + 1e-9):
         print("OJO: con friccion se para en")
         di("t = " + r2(abs(v0) / (mu * G)) + " s: datos imposibles")
+    nt = len([z for z in tec if z is not None])
+    if nt >= 4 and (abs(vf - (v0 + a * t)) > 0.01 * max(abs(vf), abs(v0), 1.0) or
+                    abs(x - (v0 * t + 0.5 * a * t * t)) > 0.01 * max(abs(x), 1.0)):
+        print("OJO: te sobran datos y NO coinciden")
+        print("con v0, a, t sale x = " + r2(v0 * t + 0.5 * a * t * t) + " m")
+        di("usa solo 3 datos del mismo tramo")
+    elif not fric and a * v0 < 0 and tec[3] is not None and tec[1] is None \
+            and t > abs(v0 / a) * (1 + 1e-9):
+        print("OJO: frena y se PARA antes de ese t:")
+        print("v = 0 en t = v0/|a| = " + r2(abs(v0 / a)) + " s,")
+        print("x = v0^2/(2|a|) = " + r2(v0 * v0 / (2 * abs(a))) + " m.")
+        print("Si ahi se queda quieto, esa es la")
+        di("respuesta (abajo: si regresara).")
+    elif tec[2] is not None and tec[1] is None and v0 and a * v0 > 0:
+        print("(a con el signo de v0 = ACELERA;")
+        print(" si FRENA repite con a NEGATIVA)")
     print("Initial velocity:")
     di("v0 =", r2(v0, 3), "m/s")
     print("Final velocity:")
@@ -1186,7 +1264,7 @@ def derrape():
     tip("la masa se cancela: a = mu*g siempre")
     print("1) v0 desde huella (mu, d)")
     print("2) distancia de alto (v0, mu)")
-    op = input("> ")
+    op = elige(2, None)
     if op == "1":
         mu = num("mu friction coefficient: "); d = num("d skid mark length (m): ")
         v0 = sqrt(2 * mu * G * d)
@@ -1251,6 +1329,15 @@ def caida():
     if faltan:
         print("Me faltan datos:", faltan, "- da al menos 2")
         return
+    esc = max(abs(v0), abs(vf), 1.0)
+    if abs(vf - (v0 + G * t)) > 0.01 * esc or \
+            abs(h - (v0 * t + 0.5 * G * t * t)) > 0.01 * max(abs(h), 1.0):
+        print("OJO: te sobran datos y NO coinciden")
+        print("(son de momentos distintos). Con")
+        print("v0 y t: vf = " + r2(v0 + G * t) + ", h = " + r2(v0 * t + 0.5 * G * t * t))
+        print("Repite con solo 2 datos del MISMO")
+        di("momento (ej. v0 y t, o v0 y h).")
+        return
     sep()
     proc_print(proc)
     sep()
@@ -1314,7 +1401,7 @@ def vertical():
         print("1) time to reach max height")
         print("2) maximum height")
         print("3) total time in the air")
-        o = input("> ").strip()
+        o = elige(3)
         if o == "1":
             q = num("tsub time to reach max height (s): ")
             v0 = G * q
@@ -1365,7 +1452,7 @@ def vertical():
         print("3) v y t a una altura y")
         print("4) t al piso X m DEBAJO")
         print("0) listo")
-        op = input("> ").strip()
+        op = elige(4, "", True)
         if op == "0":
             return
         if op not in ("1", "2", "3", "4"):
@@ -1466,7 +1553,7 @@ def vertical():
 def proyectil():
     print("1) con angulo (del piso o de una altura)")
     print("2) horizontal (sale de una altura)")
-    sub = input("> ")
+    sub = elige(2, None)
     if sub == "2":
         proy_horizontal()
         return
@@ -1552,7 +1639,7 @@ def proy_ang_mas(vx, vy, h, tc):
         print("MAS del mismo tiro:")
         print("1) x, y, v en un tiempo t")
         print("0) listo")
-        op = input("> ").strip()
+        op = elige(1, "", True)
         if op == "0":
             return
         if op != "1":
@@ -1560,6 +1647,8 @@ def proy_ang_mas(vx, vy, h, tc):
             continue
         sep()
         t = num("t time (s): ")
+        if abs(t - tc) < 0.0005:
+            t = tc
         if t < 0:
             print("t debe ser >= 0 (cuenta desde que sale)")
             continue
@@ -1698,7 +1787,7 @@ def proy_mas(v0, h, tc):
         print("   de h (1/2, 3/4...)")
         print("4) cuando ya AVANZO x metros")
         print("0) listo")
-        op = input("> ").strip()
+        op = elige(4, "", True)
         if op == "0":
             return
         if op not in ("1", "2", "3", "4"):
@@ -1708,6 +1797,8 @@ def proy_mas(v0, h, tc):
         proc = []
         if op == "1":
             t = num("t time (s): ")
+            if abs(t - tc) < 0.0005:
+                t = tc
             if t < 0:
                 print("t debe ser >= 0 (cuenta desde que sale)")
                 continue
@@ -1852,12 +1943,12 @@ def nw_comp(s, g, ver, x):
 def nw_masa():
     # como pedir_masa, pero avisa si dieron el peso: (m, True)
     print("te dan: 1) la masa (kg)  2) el peso (N)")
-    r = input("> ").strip()
+    r = elige(2)
     if r == "2":
-        W = num("W weight (N): ")
+        W = pos("W weight (N): ")
         print("  m = Fw/g = " + r6(W) + "/" + GS + " = " + r2(W / G) + " kg")
         return W / G, True
-    return num("m mass (kg): "), False
+    return pos("m mass (kg): "), False
 
 def nw_suma(ts):
     # [(signo, simbolo, valor)] -> ('ma + Fwx - f', '2(2)+9.81-3.06'),
@@ -1931,7 +2022,7 @@ def horizontal():
     print("2) elevador (bascula): N = m(g +- a)")
     print("3) fuerza neta (Sum F) y que ley")
     print("4) conceptos (leyes, friccion)")
-    s = input("> ")
+    s = elige(4)
     if s.strip() == "3":
         nw_neta()
         return
@@ -1942,14 +2033,18 @@ def horizontal():
         tip("la bascula marca la NORMAL, no el peso")
         m = num("m mass (kg): ")
         a = num("a acceleration (m/s2, 0 si va constante): ")
-        print("1) sube    2) baja")
-        d = input("> ")
+        print("la ACELERACION apunta hacia:")
+        print("1) ARRIBA (sube acelerando o")
+        print("   baja frenando)")
+        print("2) ABAJO (baja acelerando o")
+        print("   sube frenando)")
+        d = elige(2, None)
         if d == "2":
             N = m * (G - a)
-            di("PROCEDIMIENTO:  N = m(g - a) = " + r2(m) + "(" + GS + "-" + rp(a) + ")")
+            di("PROCEDIMIENTO:  N = m(g - a) = " + r2(m) + "(" + GS + "-" + rp(a) + ") = " + r2(N) + " N")
         else:
             N = m * (G + a)
-            di("PROCEDIMIENTO:  N = m(g + a) = " + r2(m) + "(" + GS + "+" + rp(a) + ")")
+            di("PROCEDIMIENTO:  N = m(g + a) = " + r2(m) + "(" + GS + "+" + rp(a) + ") = " + r2(N) + " N")
         di("real weight mg =", r2(m * G, 3), "N")
         di("N (what the scale reads) =", r2(N, 3), "N")
         if abs(a) < 0.0001:
@@ -1962,13 +2057,13 @@ def horizontal():
 def pedir_masa():
     # la masa, o el peso en N (m = W/g)
     print("te dan: 1) la masa (kg)  2) el peso (N)")
-    r = input("> ").strip()
+    r = elige(2)
     if r == "2":
-        W = num("W weight (N): ")
+        W = pos("W weight (N): ")
         m = W / G
         print("  m = W/g = " + r6(W) + "/" + GS + " = " + r2(m) + " kg")
         return m
-    return num("m mass (kg): ")
+    return pos("m mass (kg): ")
 
 def dcl_piso(empuja, conF, ang=None):
     # ang (opcional): el angulo de F con la horizontal
@@ -1997,7 +2092,7 @@ def piso_caja():
     print("2) el coeficiente de friccion mu")
     print("3) la fuerza F que hace falta")
     print("4) el angulo de F (te dan F y f)")
-    q = input("> ").strip()
+    q = elige(4)
     if q not in ("1", "2", "3", "4"):
         print("opcion no valida")
         return
@@ -2005,7 +2100,7 @@ def piso_caja():
     W = m * G
     print("1) F jala (angulo ARRIBA de la horizontal)")
     print("2) F empuja (angulo ABAJO de la horizontal)")
-    d = input("> ").strip()
+    d = elige(2)
     empuja = d == "2" or d == "e"
     sg = 1.0 if empuja else -1.0       # N = Fw + sg*Fy
     signo = "+" if empuja else "-"
@@ -2190,7 +2285,7 @@ def equilibrio():
     print("1) objeto colgado de 2 cuerdas")
     print("2) cuerda + fuerza horizontal")
     print("3) general: 2 fuerzas desconocidas")
-    s = input("> ").strip()
+    s = elige(3)
     if s == "1":
         eq_dos_cuerdas()
     elif s == "2":
@@ -2206,7 +2301,7 @@ def ang_techo(nombre, todo=False):
     a = num("angle of " + nombre + " (degrees): ")
     print("  medido desde: 1) el techo/horizontal")
     print("                2) la vertical/el poste")
-    r = input("  > ").strip()
+    r = elige(2)
     h = a
     if r == "2":
         h = 90 - a
@@ -2218,7 +2313,7 @@ def ang_techo(nombre, todo=False):
 def pedir_peso():
     # el peso en N, o la masa (Fw = mg)
     print("te dan: 1) el peso (N)  2) la masa (kg)")
-    r = input("> ").strip()
+    r = elige(2)
     if r == "2":
         m = num("m mass (kg): ")
         W = m * G
@@ -2229,7 +2324,7 @@ def pedir_peso():
 def eq_dos_cuerdas():
     print("nombres (izquierda, derecha):")
     print("1) A, B   2) T1, T2   3) T2, T1")
-    r = input("> ").strip()
+    r = elige(3)
     nI, nD = "A", "B"
     if r == "2":
         nI, nD = "T1", "T2"
@@ -2283,14 +2378,14 @@ def eq_cuerda_horizontal():
     tip("la cuerda lo sostiene; F lo jala de lado (horizontal)")
     print("que dato te dan?")
     print("1) el peso o la masa  2) la fuerza F")
-    k = input("> ").strip()
+    k = elige(2)
     if k == "2":
         F = num("F horizontal force (N): ")
     else:
         W = pedir_peso()
     print("angulo de la cuerda medido desde:")
     print("1) la vertical (el poste)  2) la horizontal")
-    hz = input("> ").strip() == "2"
+    hz = elige(2) == "2"
     th = num("angle of the rope (degrees): ")
     # las ecuaciones van con el angulo como lo dieron (como la maestra):
     # desde la horizontal: T sin = Fw, T cos = F; desde la vertical al reves
@@ -2450,7 +2545,7 @@ def inclinado():
     print("2) lo jalan/empujan con una F")
     print("3) esta en reposo (quieto)")
     print("4) baja a velocidad constante")
-    caso = input("> ").strip()
+    caso = elige(4, None)
     if caso in ("3", "4"):
         nw_quieto(m, W, th, Fwx, Fwy, dW, caso == "4")
         return
@@ -2462,25 +2557,25 @@ def inclinado():
     q = "1"
     if caso == "2":
         print("F apunta: 1) rampa ARRIBA  2) rampa ABAJO")
-        sF = -1.0 if input("> ").strip() == "2" else 1.0
+        sF = -1.0 if elige(2) == "2" else 1.0
         phi = num("angle of F with the ramp (degrees, 0 si paralela): ")
         if phi != 0:
             print("F: 1) se separa de la rampa (jala)")
             print("   2) aprieta contra la rampa (empuja)")
-            sN = -1.0 if input("> ").strip() == "2" else 1.0
+            sN = -1.0 if elige(2) == "2" else 1.0
         print("el cuerpo: 1) sube  2) baja")
-        dirm = -1.0 if input("> ").strip() == "2" else 1.0
+        dirm = -1.0 if elige(2) == "2" else 1.0
         print("Que te piden?")
         print("1) la aceleracion (te dan F)")
         print("2) la F que hace falta (te dan a)")
-        q = input("> ").strip()
+        q = elige(2)
         if q == "2":
             ac = num("a acceleration (m/s2, 0 si velocidad constante): ")
         else:
             F = num("F applied force (N): ")
     print("friccion: 1) me dan mu  2) me dan la fuerza f")
     print("          3) no hay friccion")
-    fk = input("> ").strip()
+    fk = elige(3, None)
     mu = 0.0
     fdada = None
     if fk == "1":
@@ -2584,13 +2679,20 @@ def inclinado():
             print("tan(ang) = " + r2(tan(radians(th)), 4) + " <= mu = " + r2(mu, 4) if fk == "1" else "(f >= Fwx)")
             return
         if a < 0:
-            print("a < 0: frena (si ya se movia); si")
-            print("parte de reposo, no arranca")
+            # hacia el otro lado la friccion cambia de sentido
+            a2 = (-dirm * (sF * Fpar - Fwx) - f) / m
+            if a2 > 0:
+                print("a < 0: con esos datos se mueve")
+                print("AL REVES (" + ("baja" if sube else "sube") + "). Repite y elige")
+                print("'el cuerpo: " + ("2) baja" if sube else "1) sube") + "': a = " + r2(a2) + " m/s2")
+            else:
+                print("a < 0: frena (si ya se movia); si")
+                print("parte de reposo, no arranca")
             return
     nw_ley(a)
-    rampa_mov(a, mu if (fk == "1" and not sube) else None, m)
+    rampa_mov(a, mu if (fk == "1" and not sube) else None, m, sube)
 
-def rampa_mov(a, mu, m=None):
+def rampa_mov(a, mu, m=None, sube=False):
     # velocidades y tiempos con la a de la rampa (MRUA); mu: sigue en el
     # piso hasta detenerse
     print("Velocidad/tiempo? (enter = no)")
@@ -2602,7 +2704,7 @@ def rampa_mov(a, mu, m=None):
     if L is not None:
         print("L es: 1) toda la rampa (enter)")
         print("      2) solo un tramo")
-        toda = input("> ").strip() != "2"
+        toda = elige(2) != "2"
     t = dato("t time (s, enter si no): ")
     if L is not None:
         print("PROCEDIMIENTO:")
@@ -2623,10 +2725,11 @@ def rampa_mov(a, mu, m=None):
                 tt = L / v0
                 di("  t (time) = L/v0 = " + r6(L) + "/" + r6(v0) + " = " + r2(tt) + " s")
             sep()
-            print("Final velocity " + ("at the bottom:" if toda else "after L = " + r6(L) + " m:"))
+            fin = "top" if sube else "bottom"
+            print("Final velocity " + ("at the " + fin + ":" if toda else "after L = " + r6(L) + " m:"))
             di("vf =", r2(vf, 3), "m/s")
             if tt is not None:
-                print("Time to reach the bottom:" if toda else "Time to travel L:")
+                print("Time to reach the " + fin + ":" if toda else "Time to travel L:")
                 di("t =", r2(tt, 3), "s")
             if mu and toda:
                 d = vf * vf / (2 * mu * G)
@@ -2654,7 +2757,7 @@ def rampa_mov(a, mu, m=None):
 def poleas():
     tip("misma T y misma a; T queda ENTRE los dos pesos")
     print("1) Atwood  2) mesa+polea  3) rampa+polea")
-    op = input("> ")
+    op = elige(3, None)
     if op == "1":
         m1 = num("m1 lighter mass (kg): "); m2 = num("m2 heavier mass (kg): ")
         a = (m2 - m1) * G / (m1 + m2)
@@ -2724,12 +2827,15 @@ def en_fd(L, d):
 
 def en_perdida():
     # energia que se llevo la friccion entre dos puntos
-    m = num("m mass (kg): ")
-    h0 = num("h initial height (m): ")
-    vf = num("v final velocity (m/s): ")
-    v0 = dato("v0 initial velocity (m/s, enter = 0): ") or 0.0
-    hf = dato("hf final height (m, enter = 0): ") or 0.0
+    tip("primero el INICIO, luego el FINAL")
+    m = pos("m mass (kg): ")
+    h0 = num("h0 INITIAL height (m): ")
+    v0 = dato("v0 INITIAL velocity (m/s, enter = 0): ") or 0.0
+    hf = dato("hf FINAL height (m, enter = 0): ") or 0.0
+    vf = num("vf FINAL velocity (m/s): ")
     d = dato("d distance (m, enter si no la dan): ")
+    if d is not None:
+        d = abs(d)
     print("PROCEDIMIENTO:")
     K0, U0, E0 = en_ku(m, v0, h0, "0", " at the start")
     Kf, Uf, Ef = en_ku(m, vf, hf, "f", " at the end")
@@ -2857,10 +2963,13 @@ def en_formulas():
     print("   Ki + Ui = Kf + Uf")
     print("con friccion: E0 = Ef + |Ff*d|")
     print("W neto = Kf - Ki  (W-K)")
-    print("energia en joules (J)")
+    print("energia en joules (J) = capacity")
+    print("to do work; no se crea ni se")
+    print("destruye: solo se transforma")
     di("sin tiempo -> usa energia")
 
 def energia():
+    print("g = " + GS + " (menu 16 la cambia a 9.8)")
     print("1) v = raiz(2gh)")
     print("2) cuesta con friccion f (= la 5)")
     print("3) energia perdida (Em0 vs Emf)")
@@ -2870,7 +2979,7 @@ def energia():
     print("7) K, U y Em de un punto")
     print("8) frenado en piso (f, mu, d, vf)")
     print("9) formulas")
-    op = input("> ").strip()
+    op = elige(9)
     if op == "4" or op == "5":
         en_puntos(op == "5")
     elif op == "2":
@@ -3031,8 +3140,9 @@ def en_rampa_piso():
     if v0 is None:
         v0 = 0.0
     s_ = sin(radians(th))
-    if s_ <= 0 or m <= 0:
-        print("angulo entre 0 y 90 y m > 0")
+    if not 0 < th <= 90 or m <= 0 or mu1 < 0 or mu2 < 0:
+        print("angulo entre 0 y 90; m > 0;")
+        print("mu sin signo (positiva)")
         return
     a_ = "(" + r6(th) + ")"
     print("PROCEDIMIENTO:")
@@ -3106,6 +3216,7 @@ def en_rampa_piso():
 def en_punto():
     # K, U y Em de un punto; lo que no den sale de los otros
     m = num("m mass (kg): ")
+    print("(km/h: escribe 180/3.6)")
     v = dato("v velocity (m/s, enter si no la dan): ")
     K = None
     if v is None:
@@ -3185,6 +3296,13 @@ UN_T = {"m": (1.0, "m", 1, 0, 0), "g": (0.001, "kg", 0, 1, 0),
         "oz": (0.028349523125, "kg", 0, 1, 0),
         "gal": (0.003785411784, "m3", 3, 0, 0), "min": (60.0, "s", 0, 0, 1),
         "h": (3600.0, "s", 0, 0, 1), "mph": (0.44704, "m/s", 1, 0, -1)}
+UN_T["ton"] = (907.18474, "kg", 0, 1, 0)      # short ton, como su tabla
+# como escribe ella las unidades (p55): miles/h, pounds, inches, liters
+UN_AL = {"miles": "mi", "mile": "mi", "inches": "in", "inch": "in",
+         "feet": "ft", "foot": "ft", "yards": "yd", "pounds": "lb",
+         "pound": "lb", "ounces": "oz", "gallons": "gal", "liters": "L",
+         "liter": "L", "hr": "h", "hours": "h", "sec": "s", "seconds": "s",
+         "minutes": "min", "ml": "mL", "meters": "m", "grams": "g"}
 UN_P = ("m", "g", "s", "L", "N", "J", "W", "Pa")
 UN_EXP = [1]
 UNOM = {"m":"meters","g":"grams","s":"seconds","L":"liters","A":"amperes",
@@ -3228,7 +3346,7 @@ def parse_pref(p):
     UN_EXP[0] = 1
     if len(p) > 1 and p[-1] in "23" and not p[0].isdigit():
         UN_EXP[0] = int(p[-1])
-        p = p[:-1].rstrip("^")
+        p = p[:-1].rstrip("^*")
     if p.isdigit():
         i = int(p)
         if i > 17:
@@ -3268,7 +3386,7 @@ def conversiones():
           "5)tiempo h min s  6)vol m3 L mL\n7)densidad        8)chuleta SI\n"
           "9)operar x10^n    10)notacion cient\n11)CUALQUIER unidad: in ft mi lb\n"
           "  oz gal yd, km/h, ft3/s, m2...")
-    op = input("> ").strip()
+    op = elige(11)
     if op == "1" or op == "2":
         tip("K=kilo u=micro: Kg MJ uF TB" if op == "1" else
             "1 cm2 = 10^-4 m2 (m3 tambien)")
@@ -3288,6 +3406,10 @@ def conversiones():
                 uni = u if u in UNI else "m"
             menu_pref()
             d = un_lee("destino (ENTER = tabla): ")
+            if d.lower() == "base":
+                d = "0"
+            elif d == "m" and uni != "m":
+                d = "12"                   # con otra unidad, m = mili
             b = parse_pref(d) if d else None
             if b is None:
                 if d:
@@ -3298,10 +3420,17 @@ def conversiones():
             b = pedir_prefijo("prefijo destino: ")
             e = str(max(e, UN_EXP[0], 2))
             uni = uni or "m"
+            if uni != "m":
+                print("area/volumen es con metros (cm2,")
+                print("m3). Para " + uni + " usa la opcion 1 u 11")
+                return
         if ULT_UNI[0] and ULT_UNI[0] != uni:
             print(uni + " -> " + ULT_UNI[0] + ": no se puede")
             return
-        e = "" if op == "1" else e
+        if op == "1":
+            # cm2 o m3 tecleado en prefijos: es area/volumen
+            e = max(e, UN_EXP[0])
+            e = str(e) if e > 1 else ""
         un_conv(v, s1.replace("1", "") + uni + e, ULT_SYM[0].replace("1", "") + uni + e, 10)
     elif op == "3":
         tip("1 m/s = 3.6 km/h")
@@ -3393,7 +3522,7 @@ def graficas():
     tip("x-t: pendiente = v | v-t: pendiente = a, AREA = x")
     print("1) x-t   2) v-t   (s, m, m/s)")
     print("3) x-t   4) v-t   (h, km, km/h)")
-    m = input("> ").strip()
+    m = elige(4)
     vt = m in ("2", "4")
     u = ci_u(m in ("3", "4"))
     et = "v" if vt else "x"
@@ -3431,7 +3560,7 @@ def graficas():
         print("1) de t1 a t2 (" + et + " en t1 y t2,")
         print("   distance, displacement...)")
         print("0) listo")
-        op = input("> ").strip()
+        op = elige(1, "", True)
         if op == "0":
             return
         if op != "1":
@@ -3491,14 +3620,14 @@ def tr_masa(opc3):
     print("te dan: 1) masa (kg)  2) peso (N)")
     if opc3:
         print("        3) ninguno (no hace falta)")
-    r = input("> ").strip()
+    r = elige(3)
     if r == "3" and opc3:
         return None
     if r == "2":
-        Fw = num("Fw weight (N): ")
+        Fw = pos("Fw weight (N): ")
         print("  m = Fw/g = " + r6(Fw) + "/" + GS + " = " + r2(Fw / G) + " kg")
         return Fw / G
-    return num("m mass (kg): ")
+    return pos("m mass (kg): ")
 
 def tr_fdcos():
     tip("enter en el que NO te dan")
@@ -3514,10 +3643,10 @@ def tr_fdcos():
         W = num("W work (J): ")
     print("PROCEDIMIENTO:")
     if a is None:
-        if F * d == 0 or abs(W / (F * d)) > 1:
+        if F * d == 0 or abs(W / (F * d)) > 1 + 1e-9:
             print("|W/(F*d)| > 1: revisa los datos")
             return
-        a = degrees(acos(W / (F * d)))
+        a = degrees(acos(max(-1.0, min(1.0, W / (F * d)))))
         tr_paso("theta (angle)", "acos(W/(F*d))", "acos(" + r6(W) + "/(" + r6(F) + "(" + r6(d) + ")))", a, "degrees")
         print("Angle between F and d:")
         di("theta =", r2(a, 3), "degrees")
@@ -3574,14 +3703,14 @@ def tr_grav():
     Fw, fs, ss = tr_m()
     print("1) alturas hi y hf   2) cae h")
     print("3) sube h   4) pendulo (cuerda L)")
-    r = input("> ").strip()
+    r = elige(4)
     if r == "4":
         L = num("L rope length (m): ")
         a = num("rope angle from vertical (degrees): ")
         dh = L * (1 - cos(radians(a)))
         print("1) sube (se aleja del punto bajo)")
         print("2) baja (llega al punto bajo)")
-        dif = dh if input("> ").strip() == "2" else -dh
+        dif = dh if elige(2) == "2" else -dh
     elif r == "2" or r == "3":
         dif = num("h height (m): ")
         if r == "3":
@@ -3612,8 +3741,10 @@ def tr_camino():
     tip("diagonal: sqrt(3^2+1^2)")
     Ff = dato("Ff friction force (N, enter = mu): ")
     mu = None
+    if Ff is not None:
+        Ff = abs(Ff)
     if Ff is None:
-        mu = num("mu k kinetic friction coefficient: ")
+        mu = abs(num("mu k kinetic friction coefficient: "))
         N = dato("N normal force (N, enter si N = mg): ")
         if N is None:
             N = tr_m()[0]
@@ -3647,7 +3778,7 @@ def tr_suma():
     while k < 10:
         print("W" + str(k) + ": 1) F*d*cos  2) subir (mgh)")
         print("    3) ya lo tengo  enter) total")
-        r = input("> ").strip()
+        r = elige(3)
         n = "W" + str(k) + " (work " + str(k) + ")"
         if r == "1":
             F = num("F force (N): ")
@@ -3748,8 +3879,9 @@ def tr_fuerzas(th, m, dirm, F, phi, sF, sN, mu, fd, d, h):
         else:
             di("  N (normal force) = " + wl + " = " + r2(N) + " N")
         if N < 0:
-            print("Ojo: N < 0: F lo despega")
-            return
+            print("Ojo: N < 0: F lo despega; sin")
+            print("contacto no hay friccion (N = 0)")
+            N = 0.0
     if mu is None and fd is None:
         k = sF * dirm * (1 if F else 0)
         Ff = k * Fpar - gx * Fwx
@@ -3808,8 +3940,12 @@ def tr_fuerzas(th, m, dirm, F, phi, sF, sN, mu, fd, d, h):
     if F and mu and not ram:
         print("At constant velocity (a = 0):")
         di("Wnet = 0 J  (Kf = Ki)")
-        print("PROCEDIMIENTO (velocidad constante):")
-        Fc = tr_fcv(ram, dirm, sF, sN, phi, mu, fd, Fwx, Fwy)
+        print("ver la F y los W a v constante?")
+        print("1) si   2) no (enter)")
+        Fc = None
+        if elige(2) == "1":
+            print("PROCEDIMIENTO (velocidad constante):")
+            Fc = tr_fcv(ram, dirm, sF, sN, phi, mu, fd, Fwx, Fwy)
         if Fc is not None:
             Nc = Fwy - sN * Fc * sin(radians(phi))
             tr_paso(t, "F*d*" + p, r6(Fc) + "(" + r6(d) + ")" + p, Fc * c * d, "J")
@@ -3824,7 +3960,7 @@ def trabajo():
     print("4)potencia       5)PISO c/fuerza")
     print("6)RAMPA c/fuerza 7)W gravedad/pend")
     print("8)W friccion camino  9)suma de W")
-    op = input("> ").strip()
+    op = elige(9)
     if op == "1":
         tr_fdcos()
     elif op == "2":
@@ -3844,7 +3980,7 @@ def trabajo():
         tr_subir()
     elif op == "4":
         print("  1) con W y t   2) con F y v")
-        s = input("  > ")
+        s = elige(2)
         if s == "2":
             F = num("F force (N): ")
             v = num("v velocity (m/s): ")
@@ -3879,14 +4015,14 @@ def pedir_mu_f(fdesc=False):
     print("friccion: 1) me dan mu  2) me dan f")
     print("          3) no hay friccion")
     print("          4) velocidad constante")
-    fk = input("> ").strip()
+    fk = elige(4)
     if fk == "2":
-        return None, num("Ff friction force (N): ")
+        return None, abs(num("Ff friction force (N): "))
     if fk == "3":
         return 0.0, None
     if fk == "4" and not fdesc:
         return None, None
-    return num("mu k kinetic friction coefficient: "), None
+    return abs(num("mu k kinetic friction coefficient: ")), None
 
 def w_vf(m, Wn, d=None):
     # teorema trabajo-energia: Wnet = Kf - Ki
@@ -3909,7 +4045,7 @@ def trabajo_piso():
     print("1) F jala (ang. ARRIBA horizontal)")
     print("2) F empuja (ang. ABAJO horizontal)")
     print("3) no hay F (se desliza solo)")
-    k = input("> ").strip()
+    k = elige(3)
     F = 0.0
     a_ = 0.0
     if k != "3":
@@ -3918,7 +4054,7 @@ def trabajo_piso():
             a_ = num("angle of F with the horizontal (degrees, 0 si horizontal): ")
     mu, fd = pedir_mu_f(F is None)
     d = num("d distance (m): ")
-    dcl_piso(k == "2", F != 0)
+    dcl_piso(k == "2", F != 0, a_ if F else None)
     print("PROCEDIMIENTO:")
     tr_fuerzas(0.0, m, 1.0, F, a_, 1.0, -1.0 if k == "2" else 1.0, mu, fd, d, 0.0)
 
@@ -3930,9 +4066,9 @@ def trabajo_rampa():
         return
     m = tr_masa(False)
     print("el cuerpo: 1) sube  2) baja")
-    dirm = -1.0 if input("> ").strip() == "2" else 1.0
+    dirm = -1.0 if elige(2) == "2" else 1.0
     print("hay fuerza aplicada F? 1) si  2) no")
-    conF = input("> ").strip() != "2"
+    conF = elige(2) != "2"
     F = 0.0
     phi = 0.0
     sF = 1.0      # +1: F apunta rampa arriba
@@ -3942,7 +4078,7 @@ def trabajo_rampa():
         F = dato("F force (N, enter si no la dan): ")
         print("F apunta: 1) rampa ARRIBA 2) ABAJO")
         print("  3) ARRIBA, angulo desde HORIZONTAL")
-        r = input("> ").strip()
+        r = elige(3)
         if r == "3":
             tip("si la figura lo mide desde la rampa: 1)")
             al = num("F angle above horizontal (degrees): ")
@@ -3956,13 +4092,13 @@ def trabajo_rampa():
             if phi != 0:
                 print("F: 1) se separa de la rampa (jala)")
                 print("   2) aprieta la rampa (empuja)")
-                sN = -1.0 if input("> ").strip() == "2" else 1.0
+                sN = -1.0 if elige(2) == "2" else 1.0
     mu, fd = pedir_mu_f(F is None)
     print("te dan: 1) d (lo que recorre)")
     print("        2) h altura (d = h/sin)")
     print("        3) L base horiz (d = L/cos)")
     print("  (cm: 1200/100   mm: 17000/1000)")
-    r = input("> ").strip()
+    r = elige(3)
     sn = sin(radians(th))
     t = "d (distance along the ramp)"
     s = "sin(" + r6(th) + ")"
@@ -4042,7 +4178,15 @@ def fisica():
             print("(regresaste al menu)")
         except Exception as err:
             print("Error con esos datos:", err)
-            print("(revisa ceros, negativos o datos que faltan)")
+            e = str(err)
+            if "zero" in e:
+                print("un dato no puede ser 0 (masa, mu,")
+                print("tiempo, distancia...): revisalo")
+            elif "domain" in e or "nonneg" in e or "range" in e:
+                print("dato imposible (raiz de negativo):")
+                print("revisa signos y que sobre energia")
+            else:
+                print("(revisa ceros, negativos o datos que faltan)")
         input("(enter para volver al menu)")
 
 
