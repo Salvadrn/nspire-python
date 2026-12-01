@@ -58,4 +58,27 @@ corre calculadora/general.py \
     "elige materia" "mas alto: y=4 en x=2" "IA: REGRESION LINEAL" \
     "going up:   v = +2.801 m/s" "Para abrir otra vez: general()"
 corre calculadora/sat.py '6\n2\n2\n1\n1\n9\n\n0\n' "SAT MATH" "k = +-6"
-if [ $MALOS = 0 ]; then echo "5 archivos sueltos: TODO OK"; fi
+# FISICA partida en 3 (la v10 entera reinicia la calc): cada parte debe
+# arrancar con MENOS heap que la v9.1 (que si corria y pedia ~450K aqui)
+heap_parte() {
+    for interp in mp; do
+        [ -x "$MP" ] || continue
+        out=$(printf "$2" | "$MP" -X heapsize=430K "$1" 2>&1)
+        shift 2
+        for e in "$@"; do
+            case "$out" in
+                *"$e"*) ;;
+                *) echo "FALLA parte (mp, 430K): falta '$e'"; MALOS=$((MALOS+1)) ;;
+            esac
+        done
+    done
+}
+corre calculadora/fis1.py '10\n1\n1\n1\n20\n1\n30\n100\n0.2\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n0\n' \
+    ">>> FISICA v" "a = 2.868 m/s2" "(en fis2)"
+corre calculadora/fis2.py '13\n6\n2\n5\n45\n0.2\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n0\n' \
+    ">>> FISICA v" "d = 20.0 m" "(en fis1)"
+corre calculadora/fis3.py '1\n1\n250\nKg\ng\n\n\n\n\n\n\n\n\n0\n' ">>> FISICA v" "250,000 g" "(en fis1)"
+heap_parte calculadora/fis1.py '0\n' "Saliste de FISICA"
+heap_parte calculadora/fis2.py '0\n' "Saliste de FISICA"
+heap_parte calculadora/fis3.py '0\n' "Saliste de FISICA"
+if [ $MALOS = 0 ]; then echo "5 archivos sueltos + 3 partes de fisica: TODO OK"; fi
