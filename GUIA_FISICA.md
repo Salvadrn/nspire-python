@@ -2,16 +2,22 @@
 
 Que opcion del menu usar para cada tipo de problema y que teclear.
 
-**Sin probar en la calculadora real.** Paso las pruebas en la Mac (tambien en MicroPython 1.11). Haz la prueba de 2 minutos y conserva tu version anterior.
+**Ahora son 3 programas.** La v10 completa reinicio la calculadora al correrla (pesaba el doble que la v9.1). Partida en tres, cada parte es mas chica que la v9.1. Las partes no se han probado en la calculadora real.
+
+- `fis1`: caida libre, lanzamiento vertical, proyectil, fuerzas en el piso, rampa, poleas, equilibrio (menus 7-12 y 15; Last practice 1-5)
+- `fis2`: energia y trabajo (menus 13 y 14; Last practice 6-10)
+- `fis3`: unidades, vectores, graficas, MRU, MRUA, derrape (menus 1-6)
+
+Los numeros del menu son los mismos en los tres.
 
 ## Prueba de 2 minutos en la calculadora
 
-1. Abre fisica. Debe decir «FISICA v10 (g = 9.81)» y mostrar 16 opciones.
-2. Haz el problema 3 de abajo. Las preguntas largas deben salir en su renglón y tú contestas después de «>». Resultado: a = 2.868 m/s2.
+1. Abre fis2 (el más chico). Debe decir «FISICA v10 (g = 9.81)» y mostrar el menú; los temas que van en otro programa salen como «(en fis1)».
+2. En fis2 haz el problema 10 de abajo. Las preguntas largas deben salir en su renglón y tú contestas después de «>». Resultado: d = 20.0 m.
 3. En cualquier dato teclea q. Debe decir «(regresaste al menu)».
-4. Haz el problema 7, que es el camino más largo. Resultado: WFext = 19750.293 J.
+4. Abre fis1 y haz el problema 3. Resultado: a = 2.868 m/s2.
 
-Para el examen instala `fisica` sola, no `general` (ocupa menos memoria).
+No uses `fisica` completa ni `general`: son las grandes.
 
 ## Reglas para teclear
 
@@ -26,28 +32,28 @@ Para el examen instala `fisica` sola, no `general` (ocupa menos memoria).
 
 | Menu | Tipo de problema |
 |---|---|
-| 1 | Convertir unidades, prefijos, notación científica (11 = cualquier unidad (in, ft, mi, lb, km/h…)) |
-| 2 | Vectores: componentes, resultante, dirección |
-| 3 | Gráficas x-t y v-t |
-| 4 | Velocidad constante, distancia y desplazamiento, rapidez media |
-| 5 | Acelera o frena (v0, vf, a, t, x) (si frena, la a va negativa) |
-| 6 | Derrape: frena con fricción |
-| 7 | Se suelta o cae |
-| 8 | Se lanza hacia arriba |
-| 9 | Proyectil: horizontal o con ángulo |
-| 10 | Caja en el piso con fuerza; elevador (1 = caja, 2 = elevador) |
-| 11 | Rampa: normal, aceleración, velocidad, tiempo, y sigue en el piso |
-| 12 | Poleas |
-| 13 | Energía: pistas A-B-C, rampa + piso, K, U y Em, frenado (4 sin fricción, 5 con fricción, 6 rampa + piso, 7 un punto, 8 frenado) |
-| 14 | Trabajo de cada fuerza y trabajo neto; potencia (5 piso, 6 rampa, 1 W = F·d·cos, 7 gravedad, 4 potencia) |
-| 15 | Cuerdas y tensiones (equilibrio) |
-| 16 | Cambiar g entre 9.81 y 9.8 |
+| 1 (fis3) | Convertir unidades, prefijos, notación científica (11 = cualquier unidad (in, ft, mi, lb, km/h…)) |
+| 2 (fis3) | Vectores: componentes, resultante, dirección |
+| 3 (fis3) | Gráficas x-t y v-t |
+| 4 (fis3) | Velocidad constante, distancia y desplazamiento, rapidez media |
+| 5 (fis3) | Acelera o frena (v0, vf, a, t, x) (si frena, la a va negativa) |
+| 6 (fis3) | Derrape: frena con fricción |
+| 7 (fis1) | Se suelta o cae |
+| 8 (fis1) | Se lanza hacia arriba |
+| 9 (fis1) | Proyectil: horizontal o con ángulo |
+| 10 (fis1) | Caja en el piso con fuerza; elevador (1 = caja, 2 = elevador) |
+| 11 (fis1) | Rampa: normal, aceleración, velocidad, tiempo, y sigue en el piso |
+| 12 (fis1) | Poleas |
+| 13 (fis2) | Energía: pistas A-B-C, rampa + piso, K, U y Em, frenado (4 sin fricción, 5 con fricción, 6 rampa + piso, 7 un punto, 8 frenado) |
+| 14 (fis2) | Trabajo de cada fuerza y trabajo neto; potencia (5 piso, 6 rampa, 1 W = F·d·cos, 7 gravedad, 4 potencia) |
+| 15 (fis1) | Cuerdas y tensiones (equilibrio) |
+| 16 (los 3) | Cambiar g entre 9.81 y 9.8 |
 
 ## Last practice, tecla por tecla
 
 Resultados con g = 9.81. `Enter` = dato que no te dan.
 
-### 1. Tiro horizontal
+### 1. Tiro horizontal (en fis1)
 
 Pelota lanzada horizontal desde un edificio de 25 m a 8.25 m/s.
 
@@ -61,7 +67,7 @@ Teclas: `9` (Proyectil) → `2` (horizontal) → `8.25` (v0) → `25` (h, la alt
 - f) En t = 1.5 s: |v| = 16.87 m/s
 - g) En t = 1.5 s: x = 12.375 m, y = -11.036 m (13.964 m sobre el piso)
 
-### 2. Tiro con ángulo
+### 2. Tiro con ángulo (en fis1)
 
 Golfista: 30 m/s a 35° sobre la horizontal.
 
@@ -74,7 +80,7 @@ Teclas: `9` (Proyectil) → `1` (con ángulo) → `30` (v0) → `35` (ángulo) �
 - e) En t = 1.5 s: |v| = 24.701 m/s
 - f) En t = 0.5 s: x = 12.287 m, y = 7.377 m
 
-### 3. Caja jalada en el piso
+### 3. Caja jalada en el piso (en fis1)
 
 Caja de 20 kg, cuerda a 30°, F = 100 N, μk = 0.2.
 
@@ -84,7 +90,7 @@ Teclas: `10` (Fuerzas piso) → `1` (caja jalada/empujada) → `1` (piden la ace
 - N = 146.2 N, f = 29.24 N
 - b) Acceleration: a = 2.868 m/s2
 
-### 4. Carro en la rampa
+### 4. Carro en la rampa (en fis1)
 
 Carro de 1500 kg, rampa de 20°, μk = 0.10, largo 80 m, parte del reposo.
 
@@ -99,7 +105,7 @@ Teclas: `11` (Inclinado) → `20` (ángulo de la rampa) → `1` (te dan la masa)
 
 Ojo: En «fricción» teclea primero la opción 1 y después 0.10. Si tecleas 0.10 donde va la opción, ahora te lo rechaza y vuelve a preguntar.
 
-### 5. Bloque jalado rampa arriba
+### 5. Bloque jalado rampa arriba (en fis1)
 
 Bloque de 10 kg, plano de 40°, F = 125 N a 30° de la superficie, μk = 0.20.
 
@@ -108,7 +114,7 @@ Teclas: `11` (Inclinado) → `40` (ángulo de la rampa) → `1` (te dan la masa)
 - Fuerza normal: N = 12.649 N
 - Aceleración: a = 4.267 m/s2 (rampa arriba)
 
-### 6. Trabajo: caja en el piso
+### 6. Trabajo: caja en el piso (en fis2)
 
 Niño jala caja de 10 kg con 25 N a 30°, μk = 0.15, 3 m.
 
@@ -119,7 +125,7 @@ Teclas: `14` (Trabajo) → `5` (PISO: W de cada fuerza) → `1` (te dan la masa)
 - c) Net work: Wnet = 26.432 J
 - d) A velocidad constante: Wnet = 0 J
 
-### 7. Trabajo: baúl en la rampa
+### 7. Trabajo: baúl en la rampa (en fis2)
 
 650 N a 30° sobre la rampa de 20°, baúl de 45 kg, μ = 0.75, altura 1200 cm.
 
@@ -131,7 +137,7 @@ Teclas: `14` (Trabajo) → `6` (RAMPA: W de cada fuerza) → `20` (ángulo de la
 
 Ojo: La altura va en metros: 1200 cm se teclea 1200/100.
 
-### 8. Energía: pista sin fricción
+### 8. Energía: pista sin fricción (en fis2)
 
 Partícula de 5.00 kg se suelta en A (5.00 m); B está a 3.20 m.
 
@@ -140,7 +146,7 @@ Teclas: `13` (Energía) → `4` (pista SIN fricción) → `5` (m) → `5` (hA) �
 - a) Velocity at B: vB = 5.943 m/s
 - b) Mechanical energy at C: EmC = 245.25 J (la misma que en A)
 
-### 9. Energía: pista con fricción
+### 9. Energía: pista con fricción (en fis2)
 
 15 kg, pasa por A (5.00 m) a 5.0 m/s, fricción 30 N, A→B 5 m, B→C 1 m, B a 3.20 m.
 
@@ -152,7 +158,7 @@ Teclas: `13` (Energía) → `5` (pista CON fricción f) → `15` (m) → `5` (hA
 
 Ojo: A este problema le falta un dato: sin la velocidad en C no hay una sola altura. Si te dan vC, tecléala en el último paso y sale hC. Si dicen que se detiene en C, el programa da hC = 5.051 m y lo marca como suposición.
 
-### 10. Energía: rampa y piso
+### 10. Energía: rampa y piso (en fis2)
 
 2 kg, h = 5 m, rampa de 45°, μ = 0.2 en rampa y piso.
 
