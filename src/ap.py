@@ -28,7 +28,7 @@ def _ap_entrada(prompt):
     """input() seguro en la Nspire: si la pregunta no cabe en el renglon
     va en el suyo y se escribe despues de '> ' (si no, la calc regresa
     tambien el pedazo de la pregunta junto con la respuesta)."""
-    if len(prompt) > 28:
+    if len(prompt) > 12:
         print(prompt.rstrip())
         return input("> ")
     return input(prompt)
