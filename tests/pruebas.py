@@ -888,6 +888,14 @@ for _n, _f, _e, _x in _EN:
 # ---------- FISICA: trabajo (5.Work.pdf + Last_practice P6-P7) ----------
 caso("trabajo LP6 caja en piso", E.trabajo, ["5", "1", "10", "1", "25", "30", "1", "0.15", "3", "1", ""],
      ["WFext = 64.952", "WFf = -38.52", "Wnet = 26.432", "Wnet = 0 J  (Kf = Ki)", "= 15.637 N"])
+caso("trabajo v en otro punto (Work P3)", E.trabajo,
+     ["6", "60", "1", "6", "2", "2", "3", "1", "2", "0", "1.5"],
+     ["Wnet = 101.949 J", "Velocity after 1.5 m:", "vf = 5.048 m/s"])
+caso("trabajo v al final de d", E.trabajo,
+     ["6", "60", "1", "6", "2", "2", "3", "1", "2", "0", ""],
+     ["Velocity after 2 m:", "vf = 5.829 m/s"])
+caso("trabajo Work P4 mueble", E.trabajo, ["6", "32", "1", "15", "2", "2", "2", "29.8", "1", "8.1", ""],
+     ["Wnet = 390.239 J"])
 caso("trabajo friccion con signo menos", E.trabajo, ["5", "1", "10", "1", "25", "30", "2", "-5", "3", ""],
      ["WFf = -15.0 J", "Wnet = 49.952"])
 caso("trabajo angulo con W = F*d", E.trabajo, ["1", "1.5", "0.6", "", "0.9"], ["0.0 degrees"])
